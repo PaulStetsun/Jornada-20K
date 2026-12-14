@@ -1,4 +1,4 @@
-timescale 1ns/1ps
+`timescale 1ns/1ps
 module tb_sh7709s_adc;
     reg clk = 1'b0;
     always #5 clk = ~clk;
