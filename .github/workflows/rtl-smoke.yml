@@ -34,6 +34,13 @@ jobs:
             sim/tb_jornada_sdram_pins.sv
       - name: Run SDRAM pin mapping test
         run: vvp sdram_pins.vvp
+      - name: Compile SDRAM phase clock test
+        run: |
+          iverilog -g2012 -s tb_jornada_sdram_clock -o sdram_clock.vvp \
+            rtl/memory/jornada_sh7709s_sdram_clock.v \
+            sim/tb_jornada_sdram_clock.v
+      - name: Run SDRAM phase clock test
+        run: vvp sdram_clock.vvp
       - name: Compile PS/2 keyboard matrix test
         run: |
           iverilog -g2012 -s tb_jornada_ps2_keyboard -o ps2_keyboard.vvp \
@@ -60,6 +67,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Verilator
         run: sudo apt-get update && sudo apt-get install -y verilator
+      - name: Check Gowin project manifest
+        run: python3 tools/check_gowin_project.py
       - name: Lint integrated Jornada SH-3 board top
         shell: bash
         run: |
@@ -77,6 +86,7 @@ jobs:
             -Irtl/vendor/hdmi --top-module jornada_sh7709s_top \
             sim/gowin_primitives_stub.sv \
             "${PACKAGES[@]}" "${REST[@]}" \
+            rtl/memory/jornada_sh7709s_sdram_clock.v \
             rtl/memory/jornada_sh7709s_sdram_pins.v \
             rtl/video/jornada_vga_timing.v \
             rtl/video/jornada_test_pattern.v \
