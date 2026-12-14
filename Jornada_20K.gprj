@@ -6,6 +6,35 @@
   <Device name="GW2AR-18C" pn="GW2AR-LV18QN88C8/I7">gw2ar18c-000</Device>
   <FileList>
     <File path="rtl/jornada_bringup_top.v" type="file.verilog" enable="1"/>
+    <File path="rtl/jornada_sh7709s_top.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/memory/jornada_sh7709s_sdram_pins.v" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/cache_pkg.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/int_pipe_pkg.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/cpu_bus_if.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/peri_bus_if.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/int_pipe_mem.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/cache_mem.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/agu.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/ctrl_reg.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/exc_handler.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/int_pipe.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/cache.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/sh7709s_mmu.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/sh7709s_mmu_lbus.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/cpu_core/cpu_core.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/cpg_wdt.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/intc.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/tmu.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/rtc.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/ioport.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/dmac_channel.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/dmac.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/ibus_arb.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/ibus_splitter.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/ibus_bridge.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/bsc.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/HS3.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/vendor/gowin_rpll/gowin_rpll.v" type="file.verilog" enable="1"/>
     <File path="rtl/video/jornada_vga_timing.v" type="file.verilog" enable="1"/>
     <File path="rtl/video/jornada_test_pattern.v" type="file.verilog" enable="1"/>
     <File path="rtl/input/jornada_companion_mouse.v" type="file.verilog" enable="1"/>
