@@ -244,6 +244,7 @@ module jornada_sh7709s_top #(
     wire spi_start;
     wire [7:0] spi_sys_din, spi_hid_din, spi_osd_din, spi_sdc_din;
     wire [7:0] spi_dout;
+    wire sdc_irq_n;
     wire spi_activity;
 
     // Logical Jornada panel coordinates and SH7709 ADC equivalents.
@@ -317,6 +318,12 @@ module jornada_sh7709s_top #(
         .i_EXTAL2(rtc_clk),
         .i_ADC_CHANNEL1(adc_channel1),
         .i_ADC_CHANNEL2(adc_channel2),
+        .i_COMPANION_SDC_CSN(mcu_spi_csn),
+        .i_COMPANION_SDC_STROBE(spi_sdc_strobe),
+        .i_COMPANION_SDC_START(spi_start),
+        .i_COMPANION_SDC_DATA(spi_dout),
+        .o_COMPANION_SDC_DATA(spi_sdc_din),
+        .o_COMPANION_SDC_IRQ_N(sdc_irq_n),
 
         .o_A(bsc_a),
         .o_D_O(bsc_d_o),
@@ -403,7 +410,6 @@ module jornada_sh7709s_top #(
     // ---------------------------------------------------------------------
     assign spi_sys_din = 8'h00;
     assign spi_osd_din = 8'h00;
-    assign spi_sdc_din = 8'h00;
     assign spi_hid_din = 8'h00;
 
     mcu_spi u_companion_spi (
@@ -425,7 +431,7 @@ module jornada_sh7709s_top #(
         .mcu_dout(spi_dout),
         .spi_activity(spi_activity)
     );
-    assign mcu_spi_irq = 1'b1;
+    assign mcu_spi_irq = sdc_irq_n;
 
     wire mouse_event;
     wire [2:0] mouse_buttons;
