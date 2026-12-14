@@ -73,16 +73,22 @@ The HDMI cursor uses a toggle handshake to transfer a coherent coordinate snapsh
 - The FPGA controller accepts one sector per command at present; the `SECTOR_COUNT` register is retained for protocol compatibility but values greater than one are not yet processed as a burst.
 - The Companion firmware and CE block-device wrapper are still required for end-to-end CE storage. The onboard microSD socket pins are kept separate and parked safely; this is not a native SD-card electrical controller.
 
-### Windows CE image preflight
+### Windows CE image preflight and packaging
 
-The repository includes a host-side validator for Platform Builder `NK.BIN` / MSBIN files:
+The repository includes a host-side validator for Platform Builder `NK.BIN` / MSBIN files and a raw image packer:
 
 ```sh
 python3 tools/check_ce_image.py NK.BIN
 python3 tools/check_ce_image.py NK.BIN --json
+python3 tools/pack_ce_boot_image.py NK.BIN CEBOOT.img \
+  --ram-start 0xAC000000 --ram-size 0x800000
 ```
 
-To check a known load map, add `--ram-start` and `--ram-size`. Only use the current Area-3 P2 alias (`0xAC000000`, 8 MiB) when the CE BSP is deliberately configured to load through that mapping. The validator checks container structure and per-record checksums; it does not verify that the image contains a usable SH-3 CE kernel, ROMHDR/TOC, or matching BSP/OAL.
+The packer creates a raw image with a `JCEBOOT1` manifest at LBA 0 and the exact Windows CE `NK.BIN` byte stream from LBA 1. The SH-3 code can parse the manifest, fetch sectors through Companion SDC and stream the MSBIN records into the declared SDRAM window.
+
+The validator checks container structure and per-record checksums; it does not prove that the image contains a usable SH-3 CE kernel, ROMHDR/TOC, or matching BSP/OAL. The packer verifies that the image's load records fit the RAM window you supply. Only use the current Area-3 P2 alias (`0xAC000000`, 8 MiB) when the CE BSP is deliberately configured for that mapping.
+
+**This is not yet an end-to-end CE boot:** the current reset ROM still performs SDRAM bring-up and stops at its PASS/FAIL loop; the new C loader has not yet been called from reset. The raw `CEBOOT.img` must also be exposed as drive A by the FPGA Companion block-image backend.
 
 ### Companion mouse wiring
 
