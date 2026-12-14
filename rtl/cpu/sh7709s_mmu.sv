@@ -25,6 +25,7 @@ module sh7709s_mmu (
     // One-cycle CPU memory request. The CPU must suppress the request and
     // take the exception when fault_valid is asserted.
     input  wire        access_valid,
+    input  wire        access_commit,
     input  wire [31:0] access_vaddr,
     input  wire        access_write,
     input  wire        user_mode,
@@ -276,7 +277,7 @@ module sh7709s_mmu (
 
             // A TLB exception records TEA/PTEH and selects the way that the
             // software exception handler will refill with the next LDTLB.
-            if (access_valid && fault_valid) begin
+            if (access_commit && fault_valid) begin
                 tea <= access_vaddr;
                 if (fault_class != FAULT_ADDRESS) begin
                     pteh <= {access_vaddr[31:10], 2'b00, pteh[7:0]};
