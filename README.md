@@ -101,7 +101,7 @@ The Python check verifies project XML, device/part, required files, all HS3 sour
 
 ## Simulation and CI
 
-The GitHub Actions workflow is `.github/workflows/rtl-smoke.yml`. The latest recorded run at the time of this README update completed successfully with all three jobs passing.
+The GitHub Actions workflow is `.github/workflows/rtl-smoke.yml`. The workflow runs on pushes and pull requests; check the repository Actions page for the latest result.
 
 Current automated checks include:
 - HDMI raster / Companion mouse smoke test.
