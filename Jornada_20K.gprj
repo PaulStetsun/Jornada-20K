@@ -14,7 +14,6 @@
     <File path="rtl/vendor/gowin_clkdiv/gowin_clkdiv.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/hdmi/svo_tmds.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/hdmi/svo_defines.vh" type="file.verilog" enable="1"/>
-    <File path="sim/tb_jornada_smoke.v" type="file.verilog" enable="1"/>
     <File path="constraints/Jornada_20K.cst" type="file.cst" enable="1"/>
   </FileList>
   <Module>
