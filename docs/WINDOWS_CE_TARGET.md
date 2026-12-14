@@ -1,0 +1,96 @@
+# Windows CE target profile: compact SH-3 handheld
+
+## Target decision
+
+The project is **not locked to an exact HP Jornada 620LX replica**. The 620LX is the current SH-3/SH7709 peripheral reference because the repository already contains a synthesizable SH-3 system and several useful Jornada-compatible input models. The intended OS target is a **custom compact SH-3 Handheld PC profile** with a Windows CE 2.x-era BSP/OAL.
+
+This keeps the design aligned with the user's Tang Nano 20K board and the existing HyperSquid3 SH-3 RTL. Moving to ARM, MIPS or x86 would discard a substantial working CPU/system foundation without solving the harder Windows CE boot requirements: a target-specific startup path, memory map, interrupt controller, drivers and a valid CE image are still needed on every architecture.
+
+## Why 8 MiB is a valid design target
+
+The Tang Nano 20K board exposes 8 MiB of SDR SDRAM in this design. The reference Jornada 620LX has 16 MiB, but this is not a reason to abandon the board or the SH-3 core.
+
+Microsoft's November 19, 1996 Handheld PC launch announcement described early Windows CE handheld configurations with base memory as low as 2 MiB and listed SH-3 among the processor platforms. That is historical evidence that a compact CE handheld was not inherently tied to a 16 MiB RAM configuration; it is **not** a blanket RAM minimum for every CE release or a guarantee that an OEM image fits in 8 MiB.
+
+The chosen engineering target is therefore:
+
+- 8 MiB physical SDRAM, as fitted to the Tang Nano 20K.
+- A custom Windows CE 2.x image configured for this board's memory map.
+- No expectation that an unmodified Jornada 620LX OEM ROM (built for a 16 MiB device) will boot unchanged.
+- No dependence on 1:1 Jornada hardware reproduction; only the parts required by the custom BSP need to be implemented.
+
+## CPU and existing foundation
+
+- CPU: HyperSquid3 SH-3 / SH7709S-compatible RTL.
+- MMU/TLB path: connected and enabled in the current board top; standalone MMU/TLB regression exists.
+- BSC: native SH7709S bus controller and SDRAM engine.
+- Memory: 8 MiB board SDRAM; the boot ROM currently initialises and tests selected memory addresses.
+- Keyboard: USB HID through the RP2040 FPGA Companion mapped to the 8×16 Jornada-style matrix; direct PS/2 Set-2 is a second input path.
+- Pointer: Companion mouse translated to SH7709 ADC channels and pen-down input.
+- Video: HDMI timing works as a test raster. There is no guest-visible framebuffer or CE display driver yet.
+- Storage: a Companion SDC target is now exposed to SH-3 as a memory-mapped sector device; see below.
+
+## Companion SDC sector interface
+
+The BSC decodes a project-specific area-1 P-bus aperture. Its P2 alias is:
+
+`0xA4000200 .. 0xA400021F`
+
+| Offset | Register | Meaning |
+|---:|---|---|
+| 0x00 | CMD / STATUS | write 1 = request read sector, 2 = request write sector, 3 = clear/reset controller |
+| 0x04 | DRIVE | bit 0 selects secondary image |
+| 0x08 | LBA0 | LBA bits 7:0 |
+| 0x0C | LBA1 | LBA bits 15:8 |
+| 0x10 | LBA2 | LBA bits 23:16 |
+| 0x14 | LBA3 | LBA bits 31:24 |
+| 0x18 | SECTOR_COUNT | sector count |
+| 0x1C | DATA | byte/word/long FIFO access to the 512-byte sector buffer |
+
+The sector buffer uses four Gowin 256×8 single-port BSRAM banks. The BSC provides an additional wait cycle for the synchronous BSRAM read path. The Companion protocol exchanges 512-byte payloads over its SPI target 3. The register controller and sector data path have a dedicated RTL testbench.
+
+This does **not** mean the onboard microSD electrical SPI host is implemented. The Tang Nano 20K onboard SD socket pins remain safely parked. The Companion-side storage firmware, host file system, actual media access, CE block-device driver and end-to-end file-system tests are still required.
+
+## Windows CE boot chain still required
+
+A full CE boot is a separate milestone from making the CPU execute a bring-up ROM. The remaining sequence is:
+
+1. Produce or obtain a legally usable Windows CE 2.x SH-3 kernel/image and a Platform Builder BSP/OAL that can target this board.
+2. Implement the reset/startup and memory-layout code: ROM mapping, SDRAM bounds, page tables, cache policy, exception vectors and kernel relocation.
+3. Connect the CE OEM adaptation layer to the board's interrupt/timer facilities and add the minimal serial/debug path.
+4. Finish the CE-facing display and keyboard/pointer drivers. The current HDMI raster is not a framebuffer; the existing input models are hardware-side adapters, not CE drivers.
+5. Implement the CE block-device driver for the Companion SDC register window and verify reads, writes, timeouts, errors and media removal.
+6. Boot the kernel, run a small set of CE kernel/user-mode smoke tests, then exercise the shell, input, display and storage.
+7. Run Gowin synthesis/place-and-route, inspect timing and resource reports, program the FPGA and repeat the boot tests on physical hardware.
+
+A stock 620LX image is a useful compatibility experiment only after its reset, ROM, memory map and peripherals are reproduced. It is not the selected path for the 8 MiB compact target.
+
+## Next186-compatible board pinout
+
+The Tang Nano 20K pin assignments are kept identical to `Next186-Tang-Nano-20K`. `tools/check_gowin_project.py` enforces this map in CI.
+
+| Function | Top-level signal(s) | Package pin(s) |
+|---|---|---:|
+| 27 MHz input | `clk27M` | 4 |
+| Buttons | `BTN[0:1]` | 88, 87 |
+| PS/2 keyboard | `ps2_kb_clk`, `ps2_kb_dat` | 27, 28 |
+| Companion SPI | `mcu_spi_csn`, `mcu_spi_sck`, `mcu_spi_mosi`, `mcu_spi_miso`, `mcu_spi_irq` | 56, 54, 41, 42, 51 |
+| On-board SD socket | `mmc_ncs`, `spi_clk`, `spi_mosi`, `spi_miso` | 81, 83, 82, 84 |
+| SD pull-up control | `spi_pup[0:1]` | 80, 85 |
+| UART | `usart_tx`, `usart_rx` | 69, 70 |
+| 1-bit stereo audio | `sigma_l`, `sigma_r` | 29, 30 |
+| HDMI clock pair | `tmds_clk_p` | 33, 34 |
+| HDMI data pair 0 | `tmds_d_p[0]` | 35, 36 |
+| HDMI data pair 1 | `tmds_d_p[1]` | 37, 38 |
+| HDMI data pair 2 | `tmds_d_p[2]` | 39, 40 |
+| LEDs | `LED[5:0]` | 20, 19, 18, 17, 16, 15 |
+
+The Companion SPI interface is active. The onboard SD socket, UART and audio ports are currently held in safe idle states; their pin identity is preserved, but their guest-facing controllers/drivers are not yet implemented.
+
+## References
+
+- [Microsoft: first Windows CE Handheld PCs announced (November 19, 1996)](https://news.microsoft.com/source/1996/11/19/microsoft-announces-broad-availability-of-handheld-pcs-with-windows-ce/) — historical platform specifications and supported processor families.
+- [HyperSquid3 SH-3 core](https://github.com/ika-musume/HS3) — synthesizable SH-3 RTL used by this project.
+- [MiSTle FPGA Companion](https://github.com/MiSTle-Dev/FPGA-Companion) — RP2040 host/FPGA protocol.
+- [Next186 Tang Nano 20K reference](https://github.com/PaulStetsun/Next186-Tang-Nano-20K) — physical board pinout and Companion SDC protocol reference.
+- [620LX-specific platform notes](PLATFORM_620LX.md) — Jornada 620LX hardware, touch ADC and HD64461 register reference.
