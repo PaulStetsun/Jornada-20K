@@ -20,9 +20,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y binutils-sh4-linux-gnu gcc-sh4-linux-gnu
       - name: Compile freestanding SH-3 Companion storage driver
         run: |
-          sh4-linux-gnu-gcc -m3 -std=c99 -ffreestanding -fno-builtin \
+          sh4-linux-gnu-gcc -mb -m4-nofpu -std=c99 -ffreestanding -fno-builtin \
             -Wall -Wextra -Werror -O2 \
             -Isoftware/ce_bsp -c software/ce_bsp/sh7709_sdc.c -o sh7709_sdc.o
+          sh4-linux-gnu-objdump -d sh7709_sdc.o > sh7709_sdc.dis
+          grep -q '<sh7709_sdc_read_sector>' sh7709_sdc.dis
+          grep -q '<sh7709_sdc_write_sector>' sh7709_sdc.dis
 
       - name: Assemble Jornada SH-3 boot ROM
         run: |
