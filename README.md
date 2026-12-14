@@ -4,7 +4,7 @@ FPGA-native SH-3 handheld-computer experiment for the **Sipeed Tang Nano 20K**. 
 
 The goal is to run Windows CE natively on a recreated SH-3 platform. This is not a PC emulator or a software CPU emulator. The CPU and selected SoC peripherals execute as RTL in the FPGA.
 
-> **Current milestone: SH-3 hardware bring-up. Windows CE does not boot yet.** The integrated top contains the HS3 SH-3 core, the MMU bridge, the native BSC, the on-board SDRAM interface, HDMI test video, a PS/2 keyboard-to-matrix bridge, and Companion mouse input. A generated bare-metal ROM configures the BSC/SDRAM and runs selected memory tests. CI simulation and lint currently pass. Gowin synthesis, place-and-route, timing closure, and physical board operation have not yet been verified in this development session.
+> **Current milestone: integrated SH-3 bring-up platform. Windows CE does not boot yet.** The top combines the HS3 SH-3 core, MMU bridge, native BSC, board SDRAM, HDMI test raster, Companion HID keyboard-to-matrix adapter, Companion mouse-to-ADC touch adapter, and direct PS/2 keyboard fallback. The generated bare-metal ROM configures and tests SDRAM. CI tests the RTL blocks and integrated board top; Gowin synthesis, place-and-route, timing closure and physical board operation still need to be checked.
 
 ## Hardware target
 
@@ -14,8 +14,8 @@ The goal is to run Windows CE natively on a recreated SH-3 platform. This is not
 | OS | Windows CE 2.0 / Handheld PC | Not booted yet |
 | Display | 640×240 colour LCD | 640×480 HDMI test raster; logical 640×240 area centred |
 | RAM | 16 MiB | 8 MiB embedded 32-bit SDR SDRAM |
-| Keyboard | Scanned 8×16 matrix | PS/2 Set-2 receiver translated to that matrix |
-| Pointer | Platform touch input | USB mouse through RP2040 FPGA Companion; test-image pointer only |
+| Keyboard | Scanned 8×16 matrix | Companion USB HID or direct PS/2 Set-2 translated to the matrix |
+| Pointer | SH7709 ADC touch panel | Companion USB HID mouse translated to ADC channels 1/2 and PTH3 |
 | Companion | HD64461 | Not implemented yet |
 
 The 8 MiB board RAM is half the reference 620LX memory. The project will need a Windows CE BSP/OAL configured for the reduced physical map, additional RAM hardware, or a different software target. An unmodified 620LX ROM must not be assumed to boot.
@@ -39,23 +39,31 @@ The Jornada panel ratio is **8:3**, not 16:9. HDMI currently adds vertical space
 
 **DQM polarity note:** the SH7709 BSC output named `WE_n[3:0]` is dual-purpose. During ordinary asynchronous bus cycles it represents active-low write strobes; during SDRAM cycles it carries the active-high DQM mask. The SDRAM adapter forwards the SDRAM-cycle value directly to `O_sdram_dqm`; do not add an inverter.
 
-### Video and mouse
+### HDMI video
 - HDMI test raster: 640×480 at approximately 60 Hz (25.2 MHz pixel clock).
 - The Jornada-shaped 640×240 area is centred in the raster.
-- RP2040/Pico-compatible MiSTle FPGA Companion SPI input receives HID mouse packets and moves a test-image pointer.
-- The video path is not yet a CPU-written framebuffer and does not implement the HD64461 LCD controller or DMA.
+- The current image is a test pattern, not a Windows CE desktop or CPU-written framebuffer. The HD64461 LCD controller, framebuffer memory and video DMA/scanout are not implemented yet.
 
-### Keyboard — direct PS/2
-A PS/2 keyboard connects directly to the FPGA:
+### Keyboard input
+Both keyboard sources close the Jornada's native 8×16 matrix. A USB HID keyboard connected to the RP2040 Companion sends make/release events over SPI; a separate direct PS/2 Set-2 keyboard can connect to the FPGA:
 
-| Signal | Tang Nano 20K package pin |
+| Direct PS/2 signal | Tang Nano 20K package pin |
 |---|---:|
-| PS/2 Clock | 27 |
-| PS/2 Data | 28 |
+| Clock | 27 |
+| Data | 28 |
 
-The bridge receives Set-2 frames (start, 8 data bits, odd parity, stop), maintains pressed-key state, and presents active-low row inputs when the SH7709 PFC selects a matrix column. The receiver is intentionally read-only; it does not set keyboard LEDs or request a scan-code set. The keyboard is expected to transmit Set 2. Common alphanumeric, modifier, function and keypad keys are mapped; unmapped extended E0 keys are ignored.
+The Companion path maps HID usages to matrix contacts in `jornada_companion_keyboard.v`. The direct PS/2 path receives 11-bit Set-2 frames in `jornada_ps2_keyboard.v`. Both row outputs are combined, so keys from both sources can remain held simultaneously. Common alphanumeric, modifier, function, navigation and keypad keys are mapped; unknown keys are ignored. The direct PS/2 receiver is read-only and does not send host commands or control keyboard LEDs.
 
-The PS/2 interface is open-collector and uses 3.3 V pull-ups. **Do not connect 5 V logic directly to FPGA pins.** See `docs/INPUT_620LX.md`.
+The direct PS/2 lines are open-collector and use 3.3 V pull-ups. **Do not connect 5 V logic directly to FPGA pins.**
+
+### Mouse and touch input
+A USB HID mouse connected to the RP2040 Companion sends relative motion and button state over SPI. The FPGA maps the mouse into the Jornada touch panel:
+- logical pointer coordinates are bounded to 640×240;
+- SH7709 ADC channel 1 returns Y and channel 2 returns X through ADDRB/ADDRC;
+- ADCSR/ADCR and the 10-bit result registers are modelled in `sh7709s_adc.sv`;
+- SCPT axis selection is checked before sampling, and PTH3 reflects pen-down (left button).
+
+The HDMI cursor uses a toggle handshake to transfer a coherent coordinate snapshot into the pixel clock domain. This is an initial digital touch-panel model, not a complete analog ADC or HD64461 implementation. It is not a PC-style PS/2 mouse port: the Companion receives USB HID and the FPGA exposes the Jornada-native touch interface.
 
 ### Companion mouse wiring
 
@@ -68,7 +76,7 @@ The PS/2 interface is open-collector and uses 3.3 V pull-ups. **Do not connect 5
 | SPI IRQ | 51 |
 | GND | GND |
 
-Mouse input is separate from the PS/2 keyboard port.
+USB HID keyboard and mouse devices connect to the Companion MCU; the direct PS/2 pins are an optional keyboard fallback. There is no direct PS/2 mouse connector in this board top.
 
 ## Build in Gowin EDA
 
@@ -107,6 +115,8 @@ The GitHub Actions workflow is `.github/workflows/rtl-smoke.yml`. The workflow r
 
 Current automated checks include:
 - HDMI raster / Companion mouse smoke test.
+- Companion HID keyboard-to-matrix make/release test.
+- SH7709 ADC conversion, data format, SCPT axis selection and interrupt request test.
 - SH7709S MMU/TLB translation and protection test.
 - SDRAM pin translation and phase-clock tests.
 - PS/2 Set-2 receive, parity, make/break, multiple pressed keys, E0 extended-key handling, E1 Pause suppression, and matrix scanning.
@@ -122,7 +132,7 @@ These automated tests verify RTL components and elaboration. They do not establi
 2. Add an actual memory-backed boot path and a loader for user-supplied firmware.
 3. Implement the **HD64461** companion controller blocks required by the 620LX, especially system registers, interrupt routing, timers, UART and LCD controller.
 4. Implement framebuffer storage, CPU-visible LCD registers and video DMA/scanout. The present HDMI output is only a test raster.
-5. Add native touch/ADC and the remaining 620LX interrupt/peripheral paths. The Companion mouse currently drives only the test pointer.
+5. Validate the SH7709 ADC/PTH3 touch model with the CE touch driver, including the complete scan and interrupt sequence. The current model is digital and only covers the single-channel touch path.
 6. Obtain a lawful 620LX ROM image or build a compatible Windows CE 2.0 BSP/OAL with the 8 MiB memory map; match reset, memory, interrupts, LCD and peripheral expectations.
 7. Run the complete Gowin flow, inspect timing closure, then validate the bitstream on the physical board.
 
