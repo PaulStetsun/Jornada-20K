@@ -34,6 +34,7 @@ module jornada_vga_timing (
 
     // Jornada logical panel: 640x240, centred vertically in 640x480.
     assign panel_active = active && (y >= 120) && (y < 360);
+    wire [9:0] panel_y_full = y - 10'd120;
     assign panel_x = x;
-    assign panel_y = y - 10'd120;
+    assign panel_y = panel_y_full[8:0];
 endmodule
