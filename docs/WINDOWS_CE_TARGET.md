@@ -49,7 +49,9 @@ The BSC decodes a project-specific area-1 P-bus aperture. Its P2 alias is:
 
 The sector buffer uses four Gowin 256×8 single-port BSRAM banks. The BSC provides an additional wait cycle for the synchronous BSRAM read path. The Companion protocol exchanges 512-byte payloads over its SPI target 3. The register controller and sector data path have a dedicated RTL testbench.
 
-This does **not** mean the onboard microSD electrical SPI host is implemented. The Tang Nano 20K onboard SD socket pins remain safely parked. The Companion-side storage firmware, host file system, actual media access, CE block-device driver and end-to-end file-system tests are still required.
+The low-level freestanding SH-3 driver is in `software/ce_bsp/sh7709_sdc.c`. It provides bounded-wait one-sector read/write calls and drive selection; the caller loops for multi-sector I/O. The hardware `SECTOR_COUNT` register is presently advisory and only one sector is transferred per command.
+
+This does **not** mean the onboard microSD electrical SPI host is implemented. The Tang Nano 20K onboard SD socket pins remain safely parked. The Companion firmware, CE block-device wrapper and end-to-end media/filesystem tests are still required.
 
 ## Windows CE boot chain still required
 
