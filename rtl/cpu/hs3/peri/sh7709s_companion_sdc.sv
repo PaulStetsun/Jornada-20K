@@ -54,7 +54,6 @@ module sh7709s_companion_sdc (
     wire [7:0] ram0_q, ram1_q, ram2_q, ram3_q;
     reg [8:0] ram_read_ptr;
     reg [8:0] write_ptr;
-    reg [1:0] bank_delta;
     integer lane;
 
     function [2:0] access_bytes;
@@ -99,6 +98,7 @@ module sh7709s_companion_sdc (
     // Read addresses advance independently per bank so unaligned 1/2/4
     // byte accesses can cross a 32-bit RAM word boundary without losing data.
     always @* begin
+        write_ptr = data_ptr; // temporary lane address; no inferred latch
         ram_read_ptr = spi_read_active ? spi_ptr :
                        ((i_REG_STB && !i_REG_WE && i_REG_ADDR == 8'h1C)
                         ? data_ptr : data_read_ptr);
