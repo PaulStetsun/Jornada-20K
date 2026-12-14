@@ -219,7 +219,7 @@ _start:
 .Lrtcnt_addr:       .long 0xFFFFFF70
 .Lrtcnt_value:      .long 0x0000A500
 .Lrtcor_addr:       .long 0xFFFFFF72
-.Lrtcor_value:      .long 0x0000A53F
+.Lrtcor_value:      .long 0x0000A53E
 .Lsdmr3_addr:       .long 0xFFFFE880
 .Lsdram_base:       .long 0xAC000000
 .Loff_0:            .long 0x00000000
