@@ -15,11 +15,23 @@ module tb_jornada_boot_rom;
         if (data !== 32'hE27F_E37F)
             $fatal(1, "reset code word mismatch: %h", data);
 
-        // First BSC literal is the BCR1 address.
-        address = 26'h0000108;
+        // Stable boot configuration signature block at 0x7E0..0x7EC.
+        address = 26'h00007E0;
         #1;
-        if (data !== 32'hFFFF_FF60)
-            $fatal(1, "BCR1 literal mismatch: %h", data);
+        if (data !== 32'h00000008)
+            $fatal(1, "BCR1 signature mismatch: %h", data);
+        address = 26'h00007E4;
+        #1;
+        if (data !== 32'h00003FF0)
+            $fatal(1, "BCR2 signature mismatch: %h", data);
+        address = 26'h00007E8;
+        #1;
+        if (data !== 32'h0000523C)
+            $fatal(1, "MCR signature mismatch: %h", data);
+        address = 26'h00007EC;
+        #1;
+        if (data !== 32'h0000A53E)
+            $fatal(1, "RTCOR signature mismatch: %h", data);
 
         // PASS and FAIL loops must live at the addresses watched by the LEDs.
         address = 26'h00007F0;
