@@ -105,6 +105,14 @@ module jornada_bringup_top (
         hs_q <= hsync; vs_q <= vsync; de_q <= active;
     end
 
+    // Release the OSER10 reset synchronously in its 5x clock domain.
+    reg [1:0] serdes_reset_sync = 2'b11;
+    always @(posedge clk_5x or posedge core_reset) begin
+        if (core_reset) serdes_reset_sync <= 2'b11;
+        else serdes_reset_sync <= {serdes_reset_sync[0], 1'b0};
+    end
+    wire serdes_reset = serdes_reset_sync[1];
+
     wire [9:0] tmds_r, tmds_g, tmds_b;
     svo_tmds enc_b (.clk(clk_pixel), .resetn(!core_reset), .de(de_q),
                     .ctrl({vs_q, hs_q}), .din(b_q), .dout(tmds_b));
@@ -119,7 +127,7 @@ module jornada_bringup_top (
         .D2(tmds_b[2]), .D3(tmds_b[3]), .D4(tmds_b[4]),
         .D5(tmds_b[5]), .D6(tmds_b[6]), .D7(tmds_b[7]),
         .D8(tmds_b[8]), .D9(tmds_b[9]),
-        .PCLK(clk_pixel), .FCLK(clk_5x), .RESET(core_reset)
+        .PCLK(clk_pixel), .FCLK(clk_5x), .RESET(serdes_reset)
     );
     OSER10 ser_g (
         .Q(tmds_serial[1]), .D0(tmds_g[0]), .D1(tmds_g[1]),
