@@ -29,7 +29,8 @@
 module HS3 #(
     parameter [31:0] RESET_PC    = 32'hA000_0000,
     parameter        BIG_ENDIAN  = 1'b1,
-    parameter        DISABLE_CEN = 1'b1
+    parameter        DISABLE_CEN = 1'b1,
+    parameter        MMU_ENABLE  = 1'b0
 ) (
     /* CLOCK AND RESET */
     input   wire            i_POR_n,    //RESETP pin (power-on reset)
@@ -386,7 +387,8 @@ wire            int_ack, nmi_ack;
 
 cpu_core #(
     .RESET_PC               (RESET_PC                   ),
-    .BIG_ENDIAN             (BIG_ENDIAN                 )
+    .BIG_ENDIAN             (BIG_ENDIAN                 ),
+    .MMU_ENABLE             (MMU_ENABLE                 )
 ) u_cpu (
     .i_POR_n                (rst_por_n                  ),
     .i_RST_n                (rst_man_n                  ),
