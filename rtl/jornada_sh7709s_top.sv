@@ -5,7 +5,6 @@
 //   * BSC native SDRAM signals, with PLL-phase-shifted SDRAM clock, wired to the Tang Nano 20K
 //   * 640x480 HDMI test raster with a centred Jornada 640x240 panel area
 //   * RP2040 FPGA Companion HID keyboard -> Jornada keyboard matrix
-//   * RP2040 FPGA Companion mouse -> SH7709 ADC touch-panel channels + HDMI cursor
 //   * Direct PS/2 keyboard input retained as a second keyboard source
 //
 // The area-0 read source is the generated SH-3 SDRAM bring-up ROM. It
