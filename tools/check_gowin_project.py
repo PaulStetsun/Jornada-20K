@@ -4,12 +4,12 @@
 Run from the repository root:
     python3 tools/check_gowin_project.py
 
-This does not replace Gowin synthesis or place-and-route. It catches missing
-files, duplicate manifest entries, and top/device mismatches before launching
-the vendor toolchain.
+This is a preflight check, not a replacement for Gowin synthesis or P&R.
+It catches manifest/device/top/constraint mistakes before launching Gowin.
 """
 from __future__ import annotations
 
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -21,6 +21,7 @@ BUILD = ROOT / "build.tcl"
 EXPECTED_DEVICE = "GW2AR-18C"
 EXPECTED_PART = "GW2AR-LV18QN88C8/I7"
 EXPECTED_TOP = "jornada_sh7709s_top"
+LEGACY_BRINGUP_TOP = "rtl/jornada_bringup_top.v"
 
 REQUIRED_FILES = {
     "rtl/jornada_sh7709s_top.sv",
@@ -49,11 +50,11 @@ def main() -> None:
         fail(f"missing build script: {BUILD.relative_to(ROOT)}")
 
     try:
-        tree = ET.parse(PROJECT)
+        project_xml = ET.parse(PROJECT)
     except ET.ParseError as exc:
         fail(f"invalid XML in Jornada_20K.gprj: {exc}")
 
-    project = tree.getroot()
+    project = project_xml.getroot()
     device = project.find("Device")
     if device is None:
         fail("project has no Device element")
@@ -86,6 +87,12 @@ def main() -> None:
     if absent_required:
         fail("required files not enabled in project: " + ", ".join(absent_required))
 
+    if LEGACY_BRINGUP_TOP in entries:
+        fail(
+            f"legacy alternate top {LEGACY_BRINGUP_TOP} is still enabled; "
+            f"the only board top must be {EXPECTED_TOP}"
+        )
+
     # Do not silently leave part of the selected HS3 core out of the project.
     hs3_rtl = {
         path.relative_to(ROOT).as_posix()
@@ -103,15 +110,29 @@ def main() -> None:
         fail("build.tcl does not invoke the complete Gowin flow (run all)")
 
     top_text = (ROOT / "rtl/jornada_sh7709s_top.sv").read_text(encoding="utf-8")
-    if f"module {EXPECTED_TOP}" not in top_text:
+    if not re.search(rf"\bmodule\s+{re.escape(EXPECTED_TOP)}\b", top_text):
         fail(f"top module declaration not found: {EXPECTED_TOP}")
 
-    print(
-        "PASS: Gowin manifest is consistent "
-        f"({len(entries)} enabled files, {len(hs3_rtl)} HS3 SystemVerilog files, "
-        f"{EXPECTED_PART}, top={EXPECTED_TOP})."
+    # Every top-level signal named in the CST must be a real port of the top.
+    constraint_text = (ROOT / "constraints/Jornada_20K.cst").read_text(encoding="utf-8")
+    constrained = set(re.findall(r'"([A-Za-z_]\w*)(?:\[[^]]+\])?"', constraint_text))
+    declared_ports = set(
+        re.findall(
+            r"\b(?:input|output|inout)\s+(?:wire|logic)?\s*"
+            r"(?:\[[^]]+\]\s*)?([A-Za-z_]\w*)",
+            top_text,
+        )
     )
-    print("NOTE: this is a static project check; synthesis and place-and-route still require Gowin EDA.")
+    unknown_ports = sorted(constrained - declared_ports)
+    if unknown_ports:
+        fail("CST references signals not declared as top-level ports: " + ", ".join(unknown_ports))
+
+    print(
+        "PASS: Gowin project preflight "
+        f"({len(entries)} enabled files, {len(hs3_rtl)} HS3 SystemVerilog files, "
+        f"{EXPECTED_PART}, top={EXPECTED_TOP}, {len(constrained)} constrained port names)."
+    )
+    print("NOTE: synthesis, place-and-route, timing closure and board operation still require Gowin EDA and hardware.")
 
 
 if __name__ == "__main__":
