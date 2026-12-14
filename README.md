@@ -69,7 +69,9 @@ The HDMI cursor uses a toggle handshake to transfer a coherent coordinate snapsh
 - SH-3 P2 alias `0xA4000200..0xA400021F` exposes command/status, drive, 32-bit LBA, sector count and a data FIFO.
 - The 512-byte sector buffer is built from four Gowin 256×8 synchronous BSRAM banks; the BSC applies an extra wait cycle for its read path.
 - Companion SPI target 3 transports sector payloads between the RP2040 side and the FPGA. The block protocol has a standalone regression test.
-- The Companion storage firmware and CE block-device driver are not yet complete. The onboard microSD socket pins are kept separate and parked safely; this is not a native SD-card electrical controller.
+- The low-level freestanding SH-3 driver is in `software/ce_bsp/sh7709_sdc.c`; it implements one-sector read/write calls, bounded waits and drive selection. Multi-sector transfers are performed by looping over single-sector commands.
+- The FPGA controller accepts one sector per command at present; the `SECTOR_COUNT` register is retained for protocol compatibility but values greater than one are not yet processed as a burst.
+- The Companion firmware and CE block-device wrapper are still required for end-to-end CE storage. The onboard microSD socket pins are kept separate and parked safely; this is not a native SD-card electrical controller.
 
 ### Companion mouse wiring
 
