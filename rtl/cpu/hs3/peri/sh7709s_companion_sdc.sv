@@ -325,6 +325,15 @@ module sh7709s_companion_sdc (
                                     busy <= 1'b0; drq <= 1'b0; error <= 1'b1;
                                     pending_request <= 1'b0; o_SPI_IRQ_N <= 1'b1;
                                 end
+                            end else if (spi_subcommand == 8'h00) begin
+                                // Companion image probe/readiness handshake,
+                                // matching the Next186 SDC controller.
+                                case (spi_count)
+                                    10'd2: o_SPI_DATA <= 8'h80;
+                                    10'd3: o_SPI_DATA <= 8'h00;
+                                    10'd4: o_SPI_DATA <= 8'h01;
+                                    default: o_SPI_DATA <= 8'h00;
+                                endcase
                             end else if (spi_subcommand == 8'h02) begin
                                 o_SPI_DATA <= 8'h00;
                                 spi_ptr <= spi_ptr + 9'd1;
