@@ -13,6 +13,7 @@ module tb_sh7709s_mmu;
     reg ldtlb = 1'b0;
 
     reg access_valid = 1'b0;
+    reg access_commit = 1'b0;
     reg [31:0] access_vaddr = 32'd0;
     reg access_write = 1'b0;
     reg user_mode = 1'b0;
@@ -39,7 +40,7 @@ module tb_sh7709s_mmu;
         .reg_write(reg_write), .reg_read(reg_read),
         .reg_addr(reg_addr), .reg_wdata(reg_wdata),
         .reg_rdata(reg_rdata), .ldtlb(ldtlb),
-        .access_valid(access_valid), .access_vaddr(access_vaddr),
+        .access_valid(access_valid), .access_commit(access_commit), .access_vaddr(access_vaddr),
         .access_write(access_write), .user_mode(user_mode),
         .physical_addr(physical_addr), .cacheable(cacheable),
         .translated(translated), .fault_valid(fault_valid),
@@ -99,6 +100,7 @@ module tb_sh7709s_mmu;
             access_write = wr;
             user_mode = user;
             access_valid = 1'b1;
+            access_commit = 1'b1;
             #1;
             if (fault_class !== expected_class)
                 $fatal(1, "class mismatch VA=%h got=%0d expected=%0d",
@@ -118,6 +120,7 @@ module tb_sh7709s_mmu;
             @(posedge clk);
             @(negedge clk);
             access_valid = 1'b0;
+            access_commit = 1'b0;
         end
     endtask
 
@@ -168,7 +171,6 @@ module tb_sh7709s_mmu;
         write_reg(PTEH, {va4k[31:10], 2'b00, 8'h5B});
         check_access(va4k, 1'b0, 1'b0, FC_MISS, 12'h040,
                      32'd0, 1'b0, 32'h0000_0400);
-        if (reg_rdata !== 32'd0) begin end
 
         // TLB invalid is a tag hit with V=0; vector differs from a TLB miss.
         va1k = 32'h2345_6ABC;
