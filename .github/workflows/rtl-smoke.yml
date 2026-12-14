@@ -18,6 +18,13 @@ jobs:
           test -s rtl/boot/jornada_boot_rom.v
           test -s bootrom/jornada_boot.dis
           python3 -c 'from pathlib import Path; p=Path("rtl/boot/jornada_boot_rom.v"); assert p.stat().st_size < 65536, "boot ROM Verilog unexpectedly large"'
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Compile generated boot ROM content test
+        run: |
+          iverilog -g2012 -s tb_jornada_boot_rom -o bootrom.vvp \
+            rtl/boot/jornada_boot_rom.v sim/tb_jornada_boot_rom.v
+          vvp bootrom.vvp
       - name: Commit generated boot ROM to main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -36,13 +43,6 @@ jobs:
             rtl/boot/jornada_boot_rom.v
             bootrom/jornada_boot.dis
             
-      - name: Install Icarus Verilog
-        run: sudo apt-get update && sudo apt-get install -y iverilog
-      - name: Compile generated boot ROM content test
-        run: |
-          iverilog -g2012 -s tb_jornada_boot_rom -o bootrom.vvp \
-            rtl/boot/jornada_boot_rom.v sim/tb_jornada_boot_rom.v
-          vvp bootrom.vvp
       - name: Compile smoke test
         run: |
           iverilog -g2012 -s tb_jornada_smoke -o smoke.vvp \
