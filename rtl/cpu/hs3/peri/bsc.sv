@@ -107,7 +107,7 @@ module bsc #(
     IBus_2.master           REG_ADC,    //P bus: ADC window 0x04000080-09F
     IBus_2.master           REG_PORT,   //P bus: PFC/port window 0x04000100-137
     IBus_2.master           REG_DMAC,   //P bus: DMAC+CMT window 0x04000020-77
-    IBus_2.master           REG_SDC,    //project extension: Companion sector window 0x04000200-21F
+    IBus_2.master           REG_SDC,    //project extension: native microSD SPI host window 0x04000200-21F
 
     /* BSC PHYSICAL PINS - the real chip's external bus, table 10.1
        (pp.226-227). Ordinary memory / burst ROM and SDRAM SHARE these,
@@ -304,7 +304,7 @@ wire            fe_rtc   = (fa[31:8] == 24'hFFFF_FE) &&
                            (fa[7:4] == 4'hC || fa[7:4] == 4'hD);
 wire            fe_adc   = !fe_p4 && (fe_area == 3'd1) && (fa[25:5] == 21'h0_0004);
 wire            fe_port  = !fe_p4 && (fe_area == 3'd1) && (fa[25:6] == 20'h0_0004);
-// SH-3 project extension: Companion storage controller at area-1 offset 0x200.
+// SH-3 project extension: onboard microSD SPI host at area-1 offset 0x200.
 wire            fe_sdc   = !fe_p4 && (fe_area == 3'd1) && (fa[25:5] == 21'h0_0010);
 //DMAC window (tables 11.2 + 11.7): quads+DMAOR 0x20-61, CMT 0x70-77; the
 //0x62-6F hole stays undecoded (section 11.6 note 11) and 0x00-1F is the
@@ -1302,7 +1302,7 @@ assign  o_MEM_WDATA = mon_wdata_q;
 */
 
 localparam logic [1:0] P_IDLE = 2'd0, P_ACC = 2'd1, P_RSP = 2'd2,
-                       P_SDC_WAIT = 2'd3; // synchronous sector BSRAM read latency
+                       P_SDC_WAIT = 2'd3; // one-cycle read turnaround for native microSD SPI registers
 localparam logic [2:0] PW_TMU = 3'd0, PW_RTC = 3'd1, PW_PRT = 3'd2,
                        PW_DMA = 3'd3, PW_ADC = 3'd4, PW_SDC = 3'd5;
 
