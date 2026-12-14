@@ -35,28 +35,69 @@ module tb_jornada_sdram_pins;
     );
 
     initial begin
-        // SH A[12:2] -> SDRAM A[10:0]; SH A[15:14] -> SDRAM BA[1:0].
+        // AMX=0111: A[12:2] -> SDRAM A[10:0], BA from physical A[14:13].
         bsc_a = 26'h2A5A_1234;
         #1;
         if (O_sdram_addr !== bsc_a[12:2])
             $fatal(1, "SDRAM address mapping failed: %h", O_sdram_addr);
-        if (O_sdram_ba !== bsc_a[15:14])
+        if (O_sdram_ba !== bsc_a[14:13])
             $fatal(1, "SDRAM bank mapping failed: %h", O_sdram_ba);
 
         bsc_cs3_n = 0;
         bsc_ras3l_n = 0;
         bsc_ras3u_n = 0;
-        bsc_casl_n = 0;
-        bsc_casu_n = 0;
-        bsc_rd_wr = 0;
+        bsc_casl_n = 1;
+        bsc_casu_n = 1;
+        bsc_rd_wr = 1; // ACTIVATE: BA comes from physical A[14:13].
         bsc_we_n = 4'b1010;
         bsc_cke = 1;
         bsc_ckio = 1;
         #1;
+        if (O_sdram_ba !== bsc_a[14:13])
+            $fatal(1, "ACTIVATE bank mapping failed: %h", O_sdram_ba);
         if ({O_sdram_cs_n,O_sdram_ras_n,O_sdram_cas_n,
              O_sdram_wen_n,O_sdram_cke,O_sdram_clk,O_sdram_dqm}
-            !== {1'b0,1'b0,1'b0,1'b0,1'b1,1'b1,4'b1010})
-            $fatal(1, "SDRAM control mapping failed");
+            !== {1'b0,1'b0,1'b1,1'b1,1'b1,1'b1,4'b1010})
+            $fatal(1, "SDRAM ACTIVATE/control mapping failed");
+
+        // WRITE: bank remains address-derived even though RAS is inactive.
+        bsc_ras3l_n = 1;
+        bsc_ras3u_n = 1;
+        bsc_casl_n = 0;
+        bsc_casu_n = 0;
+        bsc_rd_wr = 0;
+        #1;
+        if (O_sdram_ba !== bsc_a[14:13])
+            $fatal(1, "WRITE bank mapping failed: %h", O_sdram_ba);
+
+        // MRS and AUTO REFRESH use BA=00.
+        bsc_ras3l_n = 0;
+        bsc_ras3u_n = 0;
+        bsc_casl_n = 0;
+        bsc_casu_n = 0;
+        bsc_rd_wr = 0;
+        #1;
+        if (O_sdram_ba !== 2'b00)
+            $fatal(1, "MRS must select bank 0, got %h", O_sdram_ba);
+        bsc_rd_wr = 1;
+        #1;
+        if (O_sdram_ba !== 2'b00)
+            $fatal(1, "AUTO REFRESH must select bank 0, got %h", O_sdram_ba);
+
+        // PRECHARGE ALL has A10 high and uses BA=00.
+        bsc_casl_n = 1;
+        bsc_casu_n = 1;
+        bsc_rd_wr = 0;
+        bsc_a[12] = 1'b1;
+        #1;
+        if (O_sdram_ba !== 2'b00)
+            $fatal(1, "PRECHARGE ALL must ignore BA, got %h", O_sdram_ba);
+
+        // PRECHARGE single-bank has A10 low and preserves bank selection.
+        bsc_a[12] = 1'b0;
+        #1;
+        if (O_sdram_ba !== bsc_a[14:13])
+            $fatal(1, "Single-bank PRECHARGE must preserve BA, got %h", O_sdram_ba);
 
         // FPGA drives DQ only during writes; reads release the bus.
         bsc_d_o = 32'h89ABCDEF;
