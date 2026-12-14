@@ -158,9 +158,10 @@ module jornada_sh7709s_top #(
     wire bsc_a_pu, bsc_d_pu, bsc_irqout_n;
     wire bsc_ckio_pcen, bsc_ckio_ncen;
 
-    // The area-0 FPGA ROM executes the SH-3 BSC/SDRAM bring-up program.
-    // The program configures SDRAM, writes/reads boundary locations and then
-    // parks at one of two fixed status loops (PASS 0x7F0 / FAIL 0x7F8).
+    // The Area-0 ROM validates SDRAM, then hands off at 0x7F0 to the
+    // CE second-stage loader at 0x800. A failure in either stage parks at
+    // the fixed 0x7F8 marker. LED0 therefore means SDRAM validation passed,
+    // not that Windows CE has completed its boot.
     wire bootrom_read = !bsc_cs0_n && !bsc_rd_n && !bsc_d_oe;
     wire [31:0] bootrom_data;
     jornada_boot_rom u_boot_rom (
