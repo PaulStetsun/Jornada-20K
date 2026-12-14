@@ -70,11 +70,47 @@ module tb_jornada_ps2_keyboard;
         end
     endtask
 
+    task select_column0;
+        begin
+            ptd_oe = 8'h02;
+            ptd_o = 8'hFD; // PTD1 low: column 0
+            pte_oe = 8'h00;
+            repeat (3) @(posedge clk);
+        end
+    endtask
+
+    task select_column1;
+        begin
+            ptd_oe = 8'h20;
+            ptd_o = 8'hDF; // PTD5 low: column 1
+            pte_oe = 8'h00;
+            repeat (3) @(posedge clk);
+        end
+    endtask
+
+    task select_column2;
+        begin
+            ptd_oe = 8'h80;
+            ptd_o = 8'h7F; // PTD7 low: column 2
+            pte_oe = 8'h00;
+            repeat (3) @(posedge clk);
+        end
+    endtask
+
     task select_column4;
         begin
             ptd_oe = 8'h00;
             pte_oe = 8'h02;
             pte_o = 8'hFD; // PTE1 low: column 4
+            repeat (3) @(posedge clk);
+        end
+    endtask
+
+    task select_column5;
+        begin
+            ptd_oe = 8'h00;
+            pte_oe = 8'h08;
+            pte_o = 8'hF7; // PTE3 low: column 5
             repeat (3) @(posedge clk);
         end
     endtask
@@ -112,9 +148,7 @@ module tb_jornada_ps2_keyboard;
             $fatal(1, "A break did not release PTC row 4: PTC=%h", ptc_i);
 
         // Keypad 5 is matrix position 5 = column 0, row 5 (PTC bit 5).
-        ptd_oe = 8'h02;
-        ptd_o = 8'hFD; // PTD1 low: column 0
-        pte_oe = 8'h00;
+        select_column0();
         send_ps2_byte(8'h73, 1'b0); // Keypad 5 make
         repeat (20) @(posedge clk);
         if (ptc_i[5] !== 1'b0)
@@ -131,12 +165,61 @@ module tb_jornada_ps2_keyboard;
         repeat (20) @(posedge clk);
         if (ptf_i[2] !== 1'b0)
             $fatal(1, "Space make did not pull PTF row 2 low: PTF=%h", ptf_i);
-
         send_ps2_byte(8'hF0, 1'b0);
         send_ps2_byte(8'h29, 1'b0);
         repeat (20) @(posedge clk);
         if (ptf_i[2] !== 1'b1)
             $fatal(1, "Space break did not release PTF row 2: PTF=%h", ptf_i);
+
+        // Two keys in different columns remain down independently.
+        select_column4();
+        send_ps2_byte(8'h1C, 1'b0); // A make: column 4, row 4
+        select_column1();
+        send_ps2_byte(8'h1A, 1'b0); // Z make: column 1, row 4
+        select_column4();
+        if (ptc_i[4] !== 1'b0)
+            $fatal(1, "A was lost while scanning another key column");
+        select_column1();
+        if (ptc_i[4] !== 1'b0)
+            $fatal(1, "Z make did not remain set in its own column");
+        send_ps2_byte(8'hF0, 1'b0);
+        send_ps2_byte(8'h1C, 1'b0); // release A only
+        select_column4();
+        if (ptc_i[4] !== 1'b1)
+            $fatal(1, "A break did not release only A");
+        select_column1();
+        if (ptc_i[4] !== 1'b0)
+            $fatal(1, "releasing A incorrectly released Z");
+        send_ps2_byte(8'hF0, 1'b0);
+        send_ps2_byte(8'h1A, 1'b0); // release Z
+        if (ptc_i[4] !== 1'b0)
+            $fatal(1, "Z changed before its column was reselected");
+        repeat (3) @(posedge clk);
+        if (ptc_i[4] !== 1'b1)
+            $fatal(1, "Z break did not release Z");
+
+        // E0 + Up is intentionally ignored, not aliased to keypad 8 (0x75).
+        send_ps2_byte(8'hE0, 1'b0);
+        send_ps2_byte(8'h75, 1'b0);
+        select_column5();
+        if (ptc_i[0] !== 1'b1)
+            $fatal(1, "extended Up was incorrectly mapped to keypad 8");
+
+        // Suppress the full seven-byte Set-2 Pause sequence after E1.
+        send_ps2_byte(8'hE1, 1'b0);
+        send_ps2_byte(8'h14, 1'b0);
+        send_ps2_byte(8'h77, 1'b0);
+        send_ps2_byte(8'hE1, 1'b0);
+        send_ps2_byte(8'hF0, 1'b0);
+        send_ps2_byte(8'h14, 1'b0);
+        send_ps2_byte(8'hF0, 1'b0);
+        send_ps2_byte(8'h77, 1'b0);
+        select_column0();
+        if (ptc_i[2] !== 1'b1)
+            $fatal(1, "Pause sequence created a Left Ctrl key press");
+        select_column2();
+        if (ptf_i[4] !== 1'b1)
+            $fatal(1, "Pause sequence created a Num Lock key press");
 
         // A bad parity frame must not create a key press.
         select_column4();
@@ -147,7 +230,7 @@ module tb_jornada_ps2_keyboard;
         if (error_count < 1)
             $fatal(1, "bad parity frame was not reported");
 
-        $display("PASS: PS/2 Set-2 receive, odd parity, make/break, 620LX matrix scan");
+        $display("PASS: PS/2 Set-2 framing, make/break, rollover, E0/E1 handling and 620LX matrix scan");
         $finish;
     end
 
