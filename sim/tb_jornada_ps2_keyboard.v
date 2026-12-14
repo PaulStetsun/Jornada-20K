@@ -111,6 +111,20 @@ module tb_jornada_ps2_keyboard;
         if (ptc_i[4] !== 1'b1)
             $fatal(1, "A break did not release PTC row 4: PTC=%h", ptc_i);
 
+        // Keypad 5 is matrix position 5 = column 0, row 5 (PTC bit 5).
+        ptd_oe = 8'h02;
+        ptd_o = 8'hFD; // PTD1 low: column 0
+        pte_oe = 8'h00;
+        send_ps2_byte(8'h73, 1'b0); // Keypad 5 make
+        repeat (20) @(posedge clk);
+        if (ptc_i[5] !== 1'b0)
+            $fatal(1, "Keypad 5 make did not pull PTC row 5 low: PTC=%h", ptc_i);
+        send_ps2_byte(8'hF0, 1'b0);
+        send_ps2_byte(8'h73, 1'b0);
+        repeat (20) @(posedge clk);
+        if (ptc_i[5] !== 1'b1)
+            $fatal(1, "Keypad 5 break did not release PTC row 5: PTC=%h", ptc_i);
+
         // Space is matrix position 58 = column 3, row 10 (PTF bit 2).
         select_column3();
         send_ps2_byte(8'h29, 1'b0); // Space make
