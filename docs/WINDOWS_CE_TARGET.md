@@ -78,7 +78,7 @@ After the image passes validation, package it for the Companion block-image back
 
 ```sh
 python3 tools/pack_ce_boot_image.py NK.BIN CEBOOT.img \
-  --ram-start 0xAC000000 --ram-size 0x800000
+  --ram-start 0xAC000000 --ram-size 0x7F0000
 ```
 
 The resulting raw image has a fixed layout:
@@ -88,11 +88,11 @@ The resulting raw image has a fixed layout:
 | 0 | 512-byte `JCEBOOT1` manifest |
 | 1 onward | Original `NK.BIN` bytes, padded with zeroes to a sector boundary |
 
-The manifest stores its version, first image LBA, exact unpadded `NK.BIN` byte length, target RAM start/size and an additive checksum over the manifest fields. The target code in `ce_boot_manifest.c` validates this sector; `sh7709_load_ce_msbin_from_manifest()` then reads the image through the Companion SDC driver, checks the MSBIN records and returns the entry point. It accepts only a RAM window inside `0xAC000000..0xAC7EFFFF`; the top 64 KiB (`0xAC7F0000..0xAC7FFFFF`) is reserved for the loader stack and handoff result.
+The manifest stores its version, first image LBA, exact unpadded `NK.BIN` byte length, target RAM start/size and an additive checksum over the manifest fields. The target code in `ce_boot_manifest.c` validates this sector; `sh7709_load_ce_msbin_from_manifest()` then reads the image through the Companion SDC driver, checks the MSBIN records and returns the entry point. It accepts only a RAM window inside `0xAC000000..0xAC7EFFFF`; the top 64 KiB (`0xAC7F0000..0xAC7FFFFF`) is reserved for the loader stack and handoff result. The packer command must therefore use `--ram-size 0x7F0000`, not the full 8 MiB.
 
 This raw `.img` must be exposed by the RP2040 FPGA Companion as drive A. It is **not** a FAT filesystem, not an image for the Tang Nano's unimplemented onboard SD controller, and not an FPGA bitstream.
 
-**Important current boundary:** the C loader and manifest parser are compiled and host-tested, but the existing reset ROM does not call `sh7709_load_ce_msbin_from_manifest()` yet. The current ROM still performs SDRAM bring-up and parks at PASS/FAIL. Therefore making `CEBOOT.img` does not yet boot CE on the board.
+**Boot-chain status:** the reset ROM now hands off to the second stage after SDRAM validation. The second stage calls `sh7709_load_ce_msbin_from_manifest()`, which reads the manifest, streams the image, validates record checksums and bounds, then jumps to the MSBIN entry point. A missing Companion image or any loader error parks at the FAIL marker. CI is being used to verify that the enlarged ROM links and that its generated handoff instructions pass simulation. A real CE kernel/BSP image has not yet been supplied or booted, and Gowin place-and-route plus physical board testing remain outstanding.
 
 ### Loader source and tests
 
@@ -102,16 +102,16 @@ This raw `.img` must be exposed by the RP2040 FPGA Companion as drive A. It is *
 - `tests/test_ce_msbin_loader.c` — host test with a record header crossing the 512-byte sector boundary, bad checksum, undersized RAM, read error and truncated file.
 - `tests/test_ce_boot_manifest.c` and `tests/test_pack_ce_boot_image.py` — manifest integrity and packer tests.
 
-## Windows CE boot chain still required
+## Windows CE work still required
 
-A full CE boot is a separate milestone from making the CPU execute a bring-up ROM. The remaining sequence is:
+The ROM and sector-streaming loader now form a boot path, but a valid Windows CE image also requires a matching target BSP/OAL. Remaining work:
 
-1. Produce or obtain a legally usable Windows CE 2.x SH-3 kernel/image and a Platform Builder BSP/OAL that can target this board.
-2. Implement the reset/startup and memory-layout code: ROM mapping, SDRAM bounds, page tables, cache policy, exception vectors and kernel relocation.
-3. Connect the CE OEM adaptation layer to the board's interrupt/timer facilities and add the minimal serial/debug path.
-4. Finish the CE-facing display and keyboard/pointer drivers. The current HDMI raster is not a framebuffer; the existing input models are hardware-side adapters, not CE drivers.
-5. Implement the CE block-device driver for the Companion SDC register window and verify reads, writes, timeouts, errors and media removal.
-6. Boot the kernel, run a small set of CE kernel/user-mode smoke tests, then exercise the shell, input, display and storage.
+1. Produce or obtain a legally usable Windows CE 2.x SH-3 `NK.BIN` built for this board's actual Area-3 RAM map and startup address.
+2. Finish and validate the BSP/OAL: reset/startup assumptions, page tables, cache policy, exception vectors, kernel relocation, timer/interrupt setup and any required boot arguments.
+3. Implement the CE-facing display path. HDMI timing currently outputs a test pattern; guest-visible framebuffer storage, scanout and a CE display driver are not implemented.
+4. Write CE keyboard, pointer/touch and block-device drivers for the existing matrix/ADC and Companion SDC interfaces. The hardware adapters and raw sector transport are not themselves CE drivers.
+5. Verify the Companion firmware's raw-image drive-A protocol end to end, including absent-media, timeout, short-transfer and write-protect cases.
+6. Boot a real image, then run kernel/user-mode smoke tests and exercise the shell, input, display and storage.
 7. Run Gowin synthesis/place-and-route, inspect timing and resource reports, program the FPGA and repeat the boot tests on physical hardware.
 
 A stock 620LX image is a useful compatibility experiment only after its reset, ROM, memory map and peripherals are reproduced. It is not the selected path for the 8 MiB compact target.
