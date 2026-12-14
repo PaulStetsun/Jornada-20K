@@ -4,9 +4,9 @@
 #include "ce_msbin_loader.h"
 
 /*
- * Load one contiguous Windows CE B000FF image from the Companion block
- * device into the selected SH-3 RAM alias. timeout_per_sector is passed to
- * the bounded SDC sector-read routine for every sector.
+ * Load one contiguous Windows CE B000FF image from the onboard microSD
+ * card into the selected SH-3 RAM alias. timeout_per_sector is passed to
+ * the bounded native SD sector-read routine for every sector.
  *
  * The caller must configure the CE image/BSP for the supplied RAM window.
  * This routine returns the entry point; it does not jump into the kernel.
