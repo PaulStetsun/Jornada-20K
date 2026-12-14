@@ -18,6 +18,11 @@ jobs:
           test -s rtl/boot/jornada_boot_rom.v
           test -s bootrom/jornada_boot.dis
           python3 -c 'from pathlib import Path; p=Path("rtl/boot/jornada_boot_rom.v"); assert p.stat().st_size < 65536, "boot ROM Verilog unexpectedly large"'
+      - name: Compile generated boot ROM content test
+        run: |
+          iverilog -g2012 -s tb_jornada_boot_rom -o bootrom.vvp \
+            rtl/boot/jornada_boot_rom.v sim/tb_jornada_boot_rom.v
+          vvp bootrom.vvp
       - name: Commit generated boot ROM to main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -115,6 +120,7 @@ jobs:
             -Irtl/vendor/hdmi --top-module jornada_sh7709s_top \
             sim/gowin_primitives_stub.sv \
             "${PACKAGES[@]}" "${REST[@]}" \
+            rtl/boot/jornada_boot_rom.v \
             rtl/memory/jornada_sh7709s_sdram_clock.v \
             rtl/memory/jornada_sh7709s_sdram_pins.v \
             rtl/video/jornada_vga_timing.v \
