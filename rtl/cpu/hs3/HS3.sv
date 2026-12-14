@@ -164,12 +164,10 @@ module HS3 #(
     input   wire    [7:0]   i_SCPT_I,
     input   wire    [9:0]   i_ADC_CHANNEL1,   // Jornada touch Y channel
     input   wire    [9:0]   i_ADC_CHANNEL2,   // Jornada touch X channel
-    input   wire            i_COMPANION_SDC_CSN,
-    input   wire            i_COMPANION_SDC_STROBE,
-    input   wire            i_COMPANION_SDC_START,
-    input   wire    [7:0]   i_COMPANION_SDC_DATA,
-    output  wire    [7:0]   o_COMPANION_SDC_DATA,
-    output  wire            o_COMPANION_SDC_IRQ_N,
+    output  wire            o_SD_CS_N,
+    output  wire            o_SD_SCK,
+    output  wire            o_SD_MOSI,
+    input   wire            i_SD_MISO,
     output  wire    [7:0]   o_SCPT_O,
     output  wire    [7:0]   o_SCPT_OE,
     output  wire    [7:0]   o_SCPT_PU
@@ -588,7 +586,7 @@ assign  o_PTD_OE = {pd_fn[7] | ptd_oe_port[7],
                     pd_fn[1] | ptd_oe_port[1],
                     pd_fn[0] | ptd_oe_port[0]};
 
-sh7709s_companion_sdc u_companion_sdc (
+sh7709s_spi_sd u_native_sd_spi (
     .i_CLK                  (i_CLK                      ),
     .i_RESET                (!rst_por_n                 ),
     .i_CEN                  (cen                        ),
@@ -598,12 +596,10 @@ sh7709s_companion_sdc u_companion_sdc (
     .i_REG_ADDR             (PBUS2_SDC.addr             ),
     .i_REG_WDATA            (PBUS2_SDC.wdata            ),
     .o_REG_RDATA            (PBUS2_SDC.rdata            ),
-    .i_SPI_CS_N             (i_COMPANION_SDC_CSN        ),
-    .i_SPI_STROBE           (i_COMPANION_SDC_STROBE     ),
-    .i_SPI_START            (i_COMPANION_SDC_START      ),
-    .i_SPI_DATA             (i_COMPANION_SDC_DATA       ),
-    .o_SPI_DATA             (o_COMPANION_SDC_DATA       ),
-    .o_SPI_IRQ_N            (o_COMPANION_SDC_IRQ_N      )
+    .o_SD_CS_N              (o_SD_CS_N                  ),
+    .o_SD_SCK               (o_SD_SCK                   ),
+    .o_SD_MOSI              (o_SD_MOSI                  ),
+    .i_SD_MISO              (i_SD_MISO                  )
 );
 
 sh7709s_adc u_adc (
