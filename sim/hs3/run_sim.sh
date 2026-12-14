@@ -57,7 +57,7 @@ SOURCES=("${PACKAGES[@]}" "${REST[@]}")
 #warnings in design sources still fail the build
 #VLT_DEFINES: optional extra -D switches (e.g. VLT_DEFINES=-DHS3_RDW_HOSTILE_CACHE
 #builds the adversarial M10K DONT_CARE collision model for the RDW audit)
-verilator --binary -j 0 -O3 --sv \
+verilator --binary -j 0 -O3 --sv --timescale 1ns/1ps \
     ${VLT_DEFINES:-} \
     "$SIM_DIR/verilator_waivers.vlt" \
     --top-module "$TOP" \
