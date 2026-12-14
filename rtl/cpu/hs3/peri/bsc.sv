@@ -107,6 +107,7 @@ module bsc #(
     IBus_2.master           REG_ADC,    //P bus: ADC window 0x04000080-09F
     IBus_2.master           REG_PORT,   //P bus: PFC/port window 0x04000100-137
     IBus_2.master           REG_DMAC,   //P bus: DMAC+CMT window 0x04000020-77
+    IBus_2.master           REG_SDC     //project extension: Companion sector window 0x04000200-21F
 
     /* BSC PHYSICAL PINS - the real chip's external bus, table 10.1
        (pp.226-227). Ordinary memory / burst ROM and SDRAM SHARE these,
@@ -303,6 +304,8 @@ wire            fe_rtc   = (fa[31:8] == 24'hFFFF_FE) &&
                            (fa[7:4] == 4'hC || fa[7:4] == 4'hD);
 wire            fe_adc   = !fe_p4 && (fe_area == 3'd1) && (fa[25:5] == 21'h0_0004);
 wire            fe_port  = !fe_p4 && (fe_area == 3'd1) && (fa[25:6] == 20'h0_0004);
+// SH-3 project extension: Companion storage controller at area-1 offset 0x200.
+wire            fe_sdc   = !fe_p4 && (fe_area == 3'd1) && (fa[25:5] == 21'h0_0010);
 //DMAC window (tables 11.2 + 11.7): quads+DMAOR 0x20-61, CMT 0x70-77; the
 //0x62-6F hole stays undecoded (section 11.6 note 11) and 0x00-1F is the
 //INTC-low page (bridge-owned P2 alias) - both fall to fe_dummy here
@@ -310,12 +313,12 @@ wire            fe_dma_pg = !fe_p4 && (fe_area == 3'd1) && (fa[25:7] == 19'h0_00
 wire            fe_dmac  = fe_dma_pg && ((fa[6:5] == 2'b01) || (fa[6:5] == 2'b10) ||  //0x20-5F
                                          (fa[6:1] == 6'b11_0000) ||                   //0x60 DMAOR
                                          (fa[6:3] == 4'b1110));                       //0x70-77 CMT
-wire            fe_pbus  = fe_tmu || fe_rtc || fe_port || fe_dmac || fe_adc;
+wire            fe_pbus  = fe_tmu || fe_rtc || fe_port || fe_dmac || fe_adc || fe_sdc;
 wire            fe_dummy = (fe_p4 && !fe_reg && !fe_sdmr && !fe_tmu && !fe_rtc) ||
-                           (!fe_p4 && ((fe_area == 3'd1 && !fe_port && !fe_dmac && !fe_adc) ||
+                           (!fe_p4 && ((fe_area == 3'd1 && !fe_port && !fe_dmac && !fe_adc && !fe_sdc) ||
                                        fe_area == 3'd7));
 wire            fe_local = fe_reg || fe_dummy;
-wire            fe_gen   = !fe_p4 && !fe_sdram && !fe_dummy && !fe_port && !fe_dmac && !fe_adc;
+wire            fe_gen   = !fe_p4 && !fe_sdram && !fe_dummy && !fe_port && !fe_dmac && !fe_adc && !fe_sdc;
 wire            fe_eng   = fe_sdram || fe_sdmr;         //engine-owned classes
 
 wire            bus_held;           //BREQ requested or granted (defined below)
@@ -1300,7 +1303,7 @@ assign  o_MEM_WDATA = mon_wdata_q;
 
 localparam logic [1:0] P_IDLE = 2'd0, P_ACC = 2'd1, P_RSP = 2'd2;
 localparam logic [2:0] PW_TMU = 3'd0, PW_RTC = 3'd1, PW_PRT = 3'd2,
-                       PW_DMA = 3'd3, PW_ADC = 3'd4;
+                       PW_DMA = 3'd3, PW_ADC = 3'd4, PW_SDC = 3'd5;
 
 logic   [1:0]   pbs_state;
 logic   [2:0]   pbs_win_q;          //captured window select (PW_*)
@@ -1332,7 +1335,8 @@ end
 wire    [31:0]  pbs_sel_rdata = (pbs_win_q == PW_TMU) ? REG_TMU.rdata :
                                 (pbs_win_q == PW_RTC) ? REG_RTC.rdata :
                                 (pbs_win_q == PW_DMA) ? REG_DMAC.rdata :
-                                (pbs_win_q == PW_ADC) ? REG_ADC.rdata : REG_PORT.rdata;
+                                (pbs_win_q == PW_ADC) ? REG_ADC.rdata :
+                                (pbs_win_q == PW_SDC) ? REG_SDC.rdata : REG_PORT.rdata;
 logic   [31:0]  pbs_rdata_rep;
 always_comb begin
     unique case(pbs_size_q)
@@ -1357,7 +1361,8 @@ always_ff @(posedge i_CLK or negedge i_RST_n) begin
             P_IDLE: begin
                 if(fe_acc && fe_pbus) begin                     //accept edge: latch everything
                     pbs_win_q   <= fe_tmu  ? PW_TMU : fe_rtc ? PW_RTC :
-                                   fe_dmac ? PW_DMA : fe_adc ? PW_ADC : PW_PRT;
+                                   fe_dmac ? PW_DMA : fe_adc ? PW_ADC :
+                                   fe_sdc  ? PW_SDC : PW_PRT;
                     pbs_addr_q  <= fa[7:0];
                     pbs_we_q    <= I_BUS.req_write;
                     pbs_size_q  <= I_BUS.req_size;
@@ -1383,6 +1388,7 @@ assign  REG_RTC.stb    = (pbs_state == P_ACC) && (pbs_win_q == PW_RTC);
 assign  REG_PORT.stb   = (pbs_state == P_ACC) && (pbs_win_q == PW_PRT);
 assign  REG_ADC.stb    = (pbs_state == P_ACC) && (pbs_win_q == PW_ADC);
 assign  REG_DMAC.stb   = (pbs_state == P_ACC) && (pbs_win_q == PW_DMA);
+assign  REG_SDC.stb    = (pbs_state == P_ACC) && (pbs_win_q == PW_SDC);
 
 assign  REG_TMU.we     = pbs_we_q;
 assign  REG_TMU.size   = pbs_size_q;
@@ -1404,6 +1410,10 @@ assign  REG_DMAC.we    = pbs_we_q;
 assign  REG_DMAC.size  = pbs_size_q;
 assign  REG_DMAC.addr  = pbs_addr_q;
 assign  REG_DMAC.wdata = pbs_wdata_q;
+assign  REG_SDC.we     = pbs_we_q;
+assign  REG_SDC.size   = pbs_size_q;
+assign  REG_SDC.addr   = pbs_addr_q;
+assign  REG_SDC.wdata  = pbs_wdata_q;
 
 
 
