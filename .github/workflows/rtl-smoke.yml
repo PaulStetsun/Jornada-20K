@@ -106,9 +106,7 @@ jobs:
         run: |
           iverilog -g2012 -s tb_jornada_smoke -o smoke.vvp \
             rtl/video/jornada_vga_timing.v \
-            rtl/input/jornada_companion_mouse.v \
             rtl/input/jornada_ps2_keyboard.v \
-            rtl/input/jornada_mouse_touch.v \
             sim/tb_jornada_smoke.v
       - name: Run smoke test
         run: vvp smoke.vvp
@@ -173,7 +171,6 @@ jobs:
             rtl/input/jornada_companion_keyboard.v \
             rtl/input/jornada_companion_mouse.v \
             rtl/input/jornada_mouse_touch.v \
-            rtl/input/jornada_pen_video_cdc.v \
             sim/tb_companion_spi_to_jornada.v
       - name: Run Companion SPI to Jornada integration test
         run: vvp companion_jornada.vvp
