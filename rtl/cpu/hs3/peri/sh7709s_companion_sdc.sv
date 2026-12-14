@@ -67,16 +67,16 @@ module sh7709s_companion_sdc (
         end
     endfunction
 
+    // The DATA register is a byte stream, not a normal endian-sensitive
+    // scalar register. Byte zero is always WDATA[7:0], followed by the
+    // higher lanes. This matches the sector's on-media byte order for
+    // byte/word/long accesses and the Companion SPI stream.
     function [7:0] cpu_fifo_byte;
         input [1:0] size;
         input integer byte_lane;
         input [31:0] data;
         begin
-            case (size)
-                2'd0: cpu_fifo_byte = data[7:0];
-                2'd1: cpu_fifo_byte = (byte_lane == 0) ? data[15:8] : data[7:0];
-                default: cpu_fifo_byte = data[(3-byte_lane)*8 +: 8];
-            endcase
+            cpu_fifo_byte = data[byte_lane*8 +: 8];
         end
     endfunction
 
