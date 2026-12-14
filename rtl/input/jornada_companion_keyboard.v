@@ -205,7 +205,7 @@ module jornada_companion_keyboard (
                 8'h6C: set2_to_matrix = 8'd90;
                 8'h7D: set2_to_matrix = 8'd91;
                 8'h69: set2_to_matrix = 8'd92;
-                8'h93: set2_to_matrix = 8'd93;
+                8'h78: set2_to_matrix = 8'd93;
                 8'h79: set2_to_matrix = 8'd94;
                 8'h7C: set2_to_matrix = 8'd95;
                 8'h4D: set2_to_matrix = 8'd96;
