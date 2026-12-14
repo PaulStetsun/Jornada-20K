@@ -164,10 +164,12 @@ int main(void)
                       "segment totals");
     failures += check(ctx.read_calls == 2u, "two disk sectors should be read");
 
-    for (i = 0; i < 512u; ++i)
-        failures += check(ctx.ram[i] == ctx.image[27u + i] ||
-                          (i >= 496u && ctx.ram[i] == ctx.image[27u + i]),
+    for (i = 0; i < 512u; ++i) {
+        const uint8_t expected =
+            (i < 496u) ? (uint8_t)(i * 3u + 1u) : (uint8_t)(0xA0u + i - 496u);
+        failures += check(ctx.ram[i] == expected,
                           "loaded bytes match the source image");
+    }
 
     /* Corrupt the first record payload without updating its checksum. */
     if (prepare_image(&ctx) != 0) return 2;
