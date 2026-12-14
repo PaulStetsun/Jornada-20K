@@ -85,7 +85,7 @@ The corresponding firmware and wiring information are maintained by [MiSTle-Dev/
 
 The Gowin project is `Jornada_20K.gprj`. It selects `jornada_sh7709s_top` as the top module through `build.tcl`.
 
-The SH-3 boot ROM is generated from `bootrom/jornada_boot.S` by `tools/build_bootrom.sh` and checked into the repository by the main-branch CI workflow. To rebuild it locally, install the SH4 GNU binutils package and run `tools/build_bootrom.sh`.
+The SH-3 boot ROM is generated from `bootrom/jornada_boot.S` by `tools/build_bootrom.sh` and checked into the repository by the main-branch CI workflow after its content test passes. It performs a two-pass address-alias test across selected row/bank boundaries, followed by byte- and halfword-lane tests. To rebuild it locally, install the SH4 GNU binutils package and run `tools/build_bootrom.sh`.
 
 The project includes a scripted full Gowin flow. From the repository root, run:
 
@@ -145,7 +145,7 @@ The board-top lint and full SH-3 CPU regression are invoked by the GitHub Action
 
 The current project is a bring-up platform, not a CE-capable finished PDA. The major unfinished items are:
 
-1. **Boot and memory:** configure BCR/WCR/MCR and refresh for the actual board clock and SDRAM; initialize the device; add a real boot ROM/loader; verify physical SDRAM reads, writes, refresh and data retention. The present top returns a temporary SH-3 NOP pattern for area-0 ROM fetches.
+1. **Boot and memory:** verify the current BCR/WCR/MCR/refresh profile against the exact SDRAM part fitted to the board; prove physical SDRAM read/write/refresh/data retention on Tang Nano 20K; then replace the bring-up ROM with a CE-compatible bootloader or OEM CE boot chain. The current area-0 ROM is only a hardware memory test, not a Windows CE loader.
 2. **HD64461:** implement the register map, interrupt/timer/UART/audio blocks required by the 620LX platform, and the LCD controller/framebuffer DMA path.
 3. **Display:** replace the test pattern with CPU-visible framebuffer scanout and implement the expected CE display modes/palette behaviour.
 4. **Input:** extend the PS/2 Set-2 keymap and add keyboard command support; implement the native HD64461/SH7709 touch/ADC and board interrupt path. The Companion mouse is presently a test-image pointer source.
