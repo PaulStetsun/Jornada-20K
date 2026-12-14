@@ -136,6 +136,15 @@ module jornada_sh7709s_top #(
     wire bootrom_read = !bsc_cs0_n && !bsc_rd_n && !bsc_d_oe;
     assign bsc_d_i = bootrom_read ? 32'h0009_0009 : sdram_d_i;
 
+    // Sample BSC CKIO one quarter of its period later using the PLL's
+    // 180-degree phase output. This gives the SiP SDRAM a real setup window.
+    jornada_sh7709s_sdram_clock u_sdram_clock (
+        .i_CLK_PHASE(clk_core_phase),
+        .i_RESET(reset),
+        .i_CKIO(bsc_ckio),
+        .o_SDRAM_CLK(sdram_clk)
+    );
+
     jornada_sh7709s_sdram_pins u_sdram_pins (
         .bsc_a(bsc_a),
         .bsc_d_o(bsc_d_o),
@@ -149,7 +158,7 @@ module jornada_sh7709s_top #(
         .bsc_rd_wr(bsc_rd_wr),
         .bsc_we_n(bsc_we_n),
         .bsc_cke(bsc_cke),
-        .bsc_ckio(bsc_ckio),
+        .sdram_clk(sdram_clk),
         .IO_sdram_dq(IO_sdram_dq),
         .O_sdram_addr(O_sdram_addr),
         .O_sdram_ba(O_sdram_ba),
