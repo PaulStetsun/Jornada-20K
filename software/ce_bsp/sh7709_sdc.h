@@ -32,7 +32,7 @@ typedef enum sh7709_sdc_result {
 /*
  * Initialise a native SPI-mode SD card in the onboard Tang Nano 20K slot.
  * The routine supports SD v1, SD v2 and SDHC cards, then raises the SPI
- * clock from the 400–500 kHz identification rate to the configured fast rate.
+ * clock from the sub-400 kHz identification rate to the configured fast rate.
  * timeout is a bounded polling count, not milliseconds.
  */
 int sh7709_sdc_init(uint32_t timeout);
