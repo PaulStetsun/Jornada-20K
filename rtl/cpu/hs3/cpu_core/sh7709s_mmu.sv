@@ -77,13 +77,14 @@ module sh7709s_mmu (
 
     integer comb_way;
     integer comb_slot;
-    integer comb_index;
+    reg [4:0] comb_index;
+    reg [6:0] comb_slot;
     integer first_invalid_way;
-    integer selected_way;
+    reg [1:0] selected_way;
     integer seq_i;
-    integer seq_index;
-    integer seq_slot;
-    integer seq_way;
+    reg [4:0] seq_index;
+    reg [6:0] seq_slot;
+    reg [1:0] seq_way;
     reg     tag_match;
     reg     hit;
     reg     hit_v;
@@ -126,7 +127,9 @@ module sh7709s_mmu (
             comb_index = comb_index ^ pteh[4:0];
 
         first_invalid_way = -1;
-        selected_way = -1;
+        selected_way = 2'd0;
+        comb_slot = 7'd0;
+        tag_match = 1'b0;
         hit = 1'b0;
         hit_v = 1'b0;
         hit_ppn = 19'd0;
@@ -169,7 +172,7 @@ module sh7709s_mmu (
         // P0/U0 and P3 are translated through the TLB.
         else if (access_valid) begin
             for (comb_way = 0; comb_way < 4; comb_way = comb_way + 1) begin
-                comb_slot = comb_index * 4 + comb_way;
+                comb_slot = {comb_index, comb_way[1:0]};
 
                 if (!tlb_v[comb_slot] && first_invalid_way < 0)
                     first_invalid_way = comb_way;
@@ -290,7 +293,7 @@ module sh7709s_mmu (
                 if (mmucr[1])
                     seq_index = seq_index ^ pteh[4:0];
                 seq_way = mmucr[5:4];
-                seq_slot = seq_index * 4 + seq_way;
+                seq_slot = {seq_index, seq_way};
 
                 tlb_present[seq_slot] <= 1'b1;
                 tlb_vpn_hi[seq_slot] <= pteh[31:17];
