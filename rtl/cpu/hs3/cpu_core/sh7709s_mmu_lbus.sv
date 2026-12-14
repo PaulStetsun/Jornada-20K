@@ -188,8 +188,11 @@ module sh7709s_mmu_lbus (
 
             // Wrong-path instruction fetches can be squashed by a branch or
             // exception redirect. Do not leave their speculative TLB fault armed.
-            if (mmu_fault_pending && mmu_fault_fetch && i_i_squash)
+            if (mmu_fault_pending && mmu_fault_fetch && i_i_squash) begin
                 mmu_fault_pending <= 1'b0;
+                if (local_rsp_fetch)
+                    local_rsp_valid <= 1'b0;
+            end
 
             if (mmu_fault_ack)
                 mmu_fault_pending <= 1'b0;
