@@ -43,7 +43,7 @@ class CEBOOTImageTests(unittest.TestCase):
 
     def test_rejects_image_outside_selected_ram(self):
         with self.assertRaises(ValueError):
-            build_boot_image(make_msbin(), 0xAC000000, 0x1000)
+            build_boot_image(make_msbin(), 0xAC000000, 0x10)
 
 
 if __name__ == "__main__":
