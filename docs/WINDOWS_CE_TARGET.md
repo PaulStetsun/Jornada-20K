@@ -72,6 +72,36 @@ That address window is the current SH-3 Area-3 P2 SDRAM alias; use it only when 
 
 The format parser follows the published SRecord description of the Windows CE MSBIN container: `B000FF\\n`, little-endian start/span fields, address/length/checksum/data records, and a final entry-point record. <https://srecord.sourceforge.net/reference-1.65.pdf>
 
+### Building a raw CEBOOT image
+
+After the image passes validation, package it for the Companion block-image backend:
+
+```sh
+python3 tools/pack_ce_boot_image.py NK.BIN CEBOOT.img \
+  --ram-start 0xAC000000 --ram-size 0x800000
+```
+
+The resulting raw image has a fixed layout:
+
+| LBA | Contents |
+|---:|---|
+| 0 | 512-byte `JCEBOOT1` manifest |
+| 1 onward | Original `NK.BIN` bytes, padded with zeroes to a sector boundary |
+
+The manifest stores its version, first image LBA, exact unpadded `NK.BIN` byte length, target RAM start/size and an additive checksum over the manifest fields. The target code in `ce_boot_manifest.c` validates this sector; `sh7709_load_ce_msbin_from_manifest()` then reads the image through the Companion SDC driver, checks the MSBIN records and returns the entry point. It accepts only a RAM window inside the actual 8 MiB SDRAM P2 alias (`0xAC000000..0xAC7FFFFF`).
+
+This raw `.img` must be exposed by the RP2040 FPGA Companion as drive A. It is **not** a FAT filesystem, not an image for the Tang Nano's unimplemented onboard SD controller, and not an FPGA bitstream.
+
+**Important current boundary:** the C loader and manifest parser are compiled and host-tested, but the existing reset ROM does not call `sh7709_load_ce_msbin_from_manifest()` yet. The current ROM still performs SDRAM bring-up and parks at PASS/FAIL. Therefore making `CEBOOT.img` does not yet boot CE on the board.
+
+### Loader source and tests
+
+- `software/ce_bsp/ce_msbin_loader.c` — sector-streaming B000FF parser and RAM writer callback.
+- `software/ce_bsp/ce_boot_manifest.c` — sector-zero manifest validation.
+- `software/ce_bsp/sh7709_msbin_loader.c` — connects the parser to the SH-3 Companion SDC sector driver and restricts the manifest RAM window to on-board SDRAM.
+- `tests/test_ce_msbin_loader.c` — host test with a record header crossing the 512-byte sector boundary, bad checksum, undersized RAM, read error and truncated file.
+- `tests/test_ce_boot_manifest.c` and `tests/test_pack_ce_boot_image.py` — manifest integrity and packer tests.
+
 ## Windows CE boot chain still required
 
 A full CE boot is a separate milestone from making the CPU execute a bring-up ROM. The remaining sequence is:
