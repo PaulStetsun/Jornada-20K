@@ -15,6 +15,10 @@ module jornada_sh7709s_top #(
     input  wire        clk27M,
     input  wire [1:0]  BTN,
 
+    // Direct PS/2 keyboard port (open-collector lines, pulled up to 3.3V).
+    inout  wire        ps2_kb_clk,
+    inout  wire        ps2_kb_dat,
+
     // MiSTle FPGA Companion SPI (RP2040/Pico)
     input  wire        mcu_spi_csn,
     input  wire        mcu_spi_sck,
@@ -171,8 +175,27 @@ module jornada_sh7709s_top #(
     wire mem_de, mem_rsp_ready;
     wire [31:0] mem_wdata;
 
-    // GPIO pads are currently held inactive. The later HD64461/keyboard
-    // integration will own the platform-specific input and interrupt wiring.
+    // Jornada 620LX keyboard input: PS/2 Set-2 is translated into the
+    // original 8x16 matrix sensed on PTC/PTF while SH7709 scans PD/PE.
+    wire [7:0] ptd_o, ptd_oe, pte_o, pte_oe;
+    wire [7:0] ptc_keyboard_i, ptf_keyboard_i;
+    wire keyboard_activity, keyboard_frame_error;
+
+    jornada_ps2_keyboard u_keyboard (
+        .clk(clk_core),
+        .reset(reset),
+        .ps2_clk(ps2_kb_clk),
+        .ps2_data(ps2_kb_dat),
+        .ptd_o(ptd_o),
+        .ptd_oe(ptd_oe),
+        .pte_o(pte_o),
+        .pte_oe(pte_oe),
+        .ptc_i(ptc_keyboard_i),
+        .ptf_i(ptf_keyboard_i),
+        .key_activity(keyboard_activity),
+        .frame_error(keyboard_frame_error)
+    );
+
     HS3 #(
         .RESET_PC(RESET_PC),
         .BIG_ENDIAN(1'b1),
@@ -247,13 +270,13 @@ module jornada_sh7709s_top #(
         .o_PTA_O(), .o_PTA_OE(), .o_PTA_PU(),
         .i_PTB_I(8'hFF),
         .o_PTB_O(), .o_PTB_OE(), .o_PTB_PU(),
-        .i_PTC_I(8'hFF),
+        .i_PTC_I(ptc_keyboard_i),
         .o_PTC_O(), .o_PTC_OE(), .o_PTC_PU(),
         .i_PTD_I(8'hFF),
-        .o_PTD_O(), .o_PTD_OE(), .o_PTD_PU(),
+        .o_PTD_O(ptd_o), .o_PTD_OE(ptd_oe), .o_PTD_PU(),
         .i_PTE_I(8'hFF),
-        .o_PTE_O(), .o_PTE_OE(), .o_PTE_PU(),
-        .i_PTF_I(8'hFF),
+        .o_PTE_O(pte_o), .o_PTE_OE(pte_oe), .o_PTE_PU(),
+        .i_PTF_I(ptf_keyboard_i),
         .o_PTF_PU(),
         .i_PTG_I(8'hFF),
         .o_PTG_PU(),
@@ -437,7 +460,7 @@ module jornada_sh7709s_top #(
     assign LED[1] = sys_pll_lock;
     assign LED[2] = bsc_cs3_n;
     assign LED[3] = bsc_ras3l_n;
-    assign LED[4] = ~spi_activity;
+    assign LED[4] = ~(spi_activity | keyboard_activity | keyboard_frame_error);
     assign LED[5] = ~pen_down;
 
 endmodule
