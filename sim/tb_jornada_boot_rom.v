@@ -33,6 +33,12 @@ module tb_jornada_boot_rom;
         if (data !== 32'h0000A53E)
             $fatal(1, "RTCOR signature mismatch: %h", data);
 
+        // Sparse ROM zero-fill: unlisted zero-valued literal words must read as zero.
+        address = 26'h00007D0;
+        #1;
+        if (data !== 32'h00000000)
+            $fatal(1, "sparse ROM zero-fill mismatch: %h", data);
+
         // PASS and FAIL loops must live at the addresses watched by the LEDs.
         address = 26'h00007F0;
         #1;
