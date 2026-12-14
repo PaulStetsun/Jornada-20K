@@ -45,3 +45,35 @@ jobs:
           verilator --version
       - name: Run SH7709S CPU core regression
         run: bash sim/hs3/run_sim.sh rtl/cpu/hs3/cpu_core sim/hs3/cpu_core_tb.sv
+
+  hs3-board-top-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Verilator
+        run: sudo apt-get update && sudo apt-get install -y verilator
+      - name: Lint integrated Jornada SH-3 board top
+        shell: bash
+        run: |
+          mapfile -t ALL_SRC < <(find rtl/cpu/hs3 -type f -name '*.sv' | sort)
+          PACKAGES=()
+          REST=()
+          for source in "${ALL_SRC[@]}"; do
+            case "${source##*/}" in
+              cache_pkg.sv|int_pipe_pkg.sv) PACKAGES+=("$source") ;;
+              *) REST+=("$source") ;;
+            esac
+          done
+          verilator --lint-only --timing --sv --timescale 1ns/1ps \
+            -Wno-fatal -Wno-DECLFILENAME -Wno-UNUSED -Wno-PINCONNECTEMPTY \
+            -Irtl/vendor/hdmi --top-module jornada_sh7709s_top \
+            sim/gowin_primitives_stub.sv \
+            "${PACKAGES[@]}" "${REST[@]}" \
+            rtl/memory/jornada_sh7709s_sdram_pins.v \
+            rtl/video/jornada_vga_timing.v \
+            rtl/video/jornada_test_pattern.v \
+            rtl/input/jornada_companion_mouse.v \
+            rtl/input/jornada_mouse_touch.v \
+            rtl/vendor/companion/mcu_spi.v \
+            rtl/vendor/hdmi/svo_tmds.v \
+            rtl/jornada_sh7709s_top.sv
