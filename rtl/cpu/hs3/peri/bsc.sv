@@ -107,7 +107,7 @@ module bsc #(
     IBus_2.master           REG_ADC,    //P bus: ADC window 0x04000080-09F
     IBus_2.master           REG_PORT,   //P bus: PFC/port window 0x04000100-137
     IBus_2.master           REG_DMAC,   //P bus: DMAC+CMT window 0x04000020-77
-    IBus_2.master           REG_SDC     //project extension: Companion sector window 0x04000200-21F
+    IBus_2.master           REG_SDC,    //project extension: Companion sector window 0x04000200-21F
 
     /* BSC PHYSICAL PINS - the real chip's external bus, table 10.1
        (pp.226-227). Ordinary memory / burst ROM and SDRAM SHARE these,
