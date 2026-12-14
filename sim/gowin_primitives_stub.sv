@@ -44,3 +44,22 @@ module ELVDS_OBUF (
     assign O = I;
     assign OB = ~I;
 endmodule
+
+module Gowin_SP_256x8 (
+    output reg [7:0] dout,
+    input wire clk, input wire oce, input wire ce,
+    input wire reset, input wire wre,
+    input wire [7:0] ad, input wire [7:0] din
+);
+    reg [7:0] memory [0:255];
+    always @(posedge clk) begin
+        if (reset) begin
+            dout <= 8'h00;
+        end else if (ce) begin
+            if (wre)
+                memory[ad] <= din;
+            else if (oce)
+                dout <= memory[ad];
+        end
+    end
+endmodule
