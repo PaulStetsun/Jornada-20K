@@ -40,6 +40,19 @@ mapfile -t SOURCES < <(
     | sort -u
 )
 
+# Verilator requires package declarations before files that import them.
+# The upstream tree stores package files beside modules, so plain lexical order
+# places cache_pkg/int_pipe_pkg too late. Move package units to the front.
+PACKAGES=()
+REST=()
+for source in "${SOURCES[@]}"; do
+    case "${source##*/}" in
+        cache_pkg.sv|int_pipe_pkg.sv) PACKAGES+=("$source") ;;
+        *) REST+=("$source") ;;
+    esac
+done
+SOURCES=("${PACKAGES[@]}" "${REST[@]}")
+
 #lint waivers are scoped to tb/vendor files (see verilator_waivers.vlt);
 #warnings in design sources still fail the build
 #VLT_DEFINES: optional extra -D switches (e.g. VLT_DEFINES=-DHS3_RDW_HOSTILE_CACHE
