@@ -13,6 +13,8 @@ Why this target:
 
 This matches the SH7709 architecture implemented by the imported HyperSquid3 (HS3) CPU far more closely than the Jornada 720's StrongARM SA-1110.
 
+The native 640×240 panel has an **8:3 aspect ratio**. It is deliberately chosen as the hardware compatibility target, not as a 16:9 display. A separate 16:9 physical panel or output mode would need scaling policy and, for a native guest mode, a matching CE display driver.
+
 The Jornada 620LX has a 128-entry, 4-way TLB and a 16 KiB, 4-way unified cache. The HS3 core has a 16 KiB, 4-way unified cache; the project MMU model has 128 TLB entries (32 sets × 4 ways). This is a good architectural match, but does not by itself establish instruction-level or board-level compatibility.
 
 ## Hardware differences that remain
