@@ -169,9 +169,9 @@ def main() -> None:
 
     # Parse IO_LOC statements and compare the complete shared-board pinout.
     actual_pin_map = {
-        name: re.sub(r"\\s+", "", location)
+        name: re.sub(r"\s+", "", location)
         for name, location in re.findall(
-            r'\\bIO_LOC\\s+"([^"]+)"\\s+([^;]+);', constraint_text
+            r'\bIO_LOC\s+"([^"]+)"\s+([^;]+);', constraint_text
         )
     }
     missing_locations = sorted(set(EXPECTED_NEXT186_PIN_MAP) - set(actual_pin_map))
