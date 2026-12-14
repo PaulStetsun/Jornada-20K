@@ -75,9 +75,9 @@ int sh7709_load_ce_msbin_from_manifest(uint32_t timeout_per_sector,
     if (result == 0)
         return CE_MSBIN_EINVAL;
 
-    status = sh7709_sdc_select_drive(0u);
+    status = sh7709_sdc_init(timeout_per_sector);
     if (status != SH7709_SDC_OK)
-        return CE_MSBIN_EBUSY;
+        return CE_MSBIN_EREAD;
 
     if (sh7709_sdc_read_sector(0u, manifest_sector.bytes,
                                timeout_per_sector) != SH7709_SDC_OK)
