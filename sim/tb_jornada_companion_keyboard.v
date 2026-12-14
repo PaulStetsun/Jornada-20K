@@ -14,6 +14,11 @@ module tb_jornada_companion_keyboard;
 
     wire [7:0] ptc_i, ptf_i;
     wire key_activity;
+    integer activity_count = 0;
+
+    always @(posedge clk) begin
+        if (key_activity) activity_count <= activity_count + 1;
+    end
 
     jornada_companion_keyboard dut (
         .clk(clk), .reset(reset),
@@ -67,9 +72,6 @@ module tb_jornada_companion_keyboard;
         select_col4();
         if (ptc_i[4] !== 1'b0)
             $fatal(1, "Companion HID A make did not close matrix row 4");
-        if (!key_activity)
-            $fatal(1, "Companion HID key event did not pulse activity");
-
         // B make in column 1, then both held keys must remain independently.
         companion_byte(1'b0, 8'h05);
         select_col1();
@@ -106,6 +108,9 @@ module tb_jornada_companion_keyboard;
         repeat (2) @(posedge clk);
         if (ptc_i[2] !== 1'b0)
             $fatal(1, "Companion modifier mapping to Left Ctrl failed");
+
+        if (activity_count < 6)
+            $fatal(1, "Companion keyboard activity counter missed key transitions");
 
         $display("PASS: FPGA Companion HID keyboard -> Jornada 8x16 matrix");
         $finish;
