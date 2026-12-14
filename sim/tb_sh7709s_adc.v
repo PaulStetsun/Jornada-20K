@@ -14,6 +14,8 @@ module tb_sh7709s_adc;
 
     reg [9:0] channel1 = 10'h2AA;
     reg [9:0] channel2 = 10'h155;
+    reg [7:0] scpt_o = 8'h20;  // scan enabled, Y select low
+    reg [7:0] scpt_oe = 8'hFF;
     wire adc_req;
 
     sh7709s_adc dut (
@@ -28,6 +30,8 @@ module tb_sh7709s_adc;
         .o_REG_RDATA(reg_rdata),
         .i_ADC_CHANNEL1(channel1),
         .i_ADC_CHANNEL2(channel2),
+        .i_SCPT_O(scpt_o),
+        .i_SCPT_OE(scpt_oe),
         .o_ADC_REQ(adc_req)
     );
 
@@ -105,7 +109,8 @@ module tb_sh7709s_adc;
         if (adc_req)
             $fatal(1, "ADC IRQ did not clear after ADF write-zero");
 
-        // Channel 2 is the Jornada X coordinate (ADDRC).
+        // Channel 2 is the Jornada X coordinate (ADDRC); select X on SCPT.
+        scpt_o = 8'h22; // SCAN enabled, SCAN_Y high, SCAN_X low
         write_reg(8'h90, 8'h6A);
         timeout = 0;
         while (!adc_req && timeout < 100) begin
