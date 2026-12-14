@@ -25,16 +25,6 @@ jobs:
           iverilog -g2012 -s tb_jornada_boot_rom -o bootrom.vvp \
             rtl/boot/jornada_boot_rom.v sim/tb_jornada_boot_rom.v
           vvp bootrom.vvp
-      - name: Commit generated boot ROM to main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rtl/boot/jornada_boot_rom.v
-          if ! git diff --cached --quiet; then
-            git commit -m "Generate SH7709 bring-up boot ROM"
-            git push
-          fi
       - name: Upload generated boot ROM
         uses: actions/upload-artifact@v4
         with:
@@ -43,6 +33,27 @@ jobs:
             rtl/boot/jornada_boot_rom.v
             bootrom/jornada_boot.dis
             
+      - name: Commit generated boot ROM to main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "main advanced while this ROM was being built; uploaded artifact is retained, commit skipped."
+            exit 0
+          fi
+          git add rtl/boot/jornada_boot_rom.v
+          if git diff --cached --quiet; then
+            echo "Generated ROM already matches main."
+            exit 0
+          fi
+          git commit -m "Generate SH7709 bring-up boot ROM"
+          if ! git push origin HEAD:main; then
+            echo "main advanced during ROM commit push; leaving artifact available for inspection."
+            exit 0
+          fi
       - name: Compile smoke test
         run: |
           iverilog -g2012 -s tb_jornada_smoke -o smoke.vvp \
