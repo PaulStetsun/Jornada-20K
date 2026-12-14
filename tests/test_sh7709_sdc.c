@@ -33,6 +33,7 @@ static uint8_t read_sector[SH7709_SDC_SECTOR_SIZE];
 static uint8_t written_sector[SH7709_SDC_SECTOR_SIZE];
 static uint8_t selected;
 static uint8_t current_divider;
+static uint8_t initial_divider;
 static uint32_t command_count;
 static uint32_t transfer_count;
 static int model_error;
@@ -141,6 +142,8 @@ void sh7709_sdc_test_set_cs(uint8_t cs_n)
 
 void sh7709_sdc_test_set_divider(uint8_t divider)
 {
+    if (command_count == 0u && transfer_count == 0u)
+        initial_divider = divider;
     current_divider = divider;
 }
 
@@ -259,6 +262,7 @@ int main(void)
 
     status = sh7709_sdc_init(10000u);
     failures += check(status == SH7709_SDC_OK, "SD v2 / SDHC initialisation");
+    failures += check(initial_divider == 95u, "startup divider stays below the SD 400 kHz init limit");
     failures += check(current_divider == 2u, "fast divider selected after init");
     failures += check(command_count >= 6u, "card initialisation command sequence sent");
     failures += check(card_ready != 0u, "card reached transfer-ready state");
