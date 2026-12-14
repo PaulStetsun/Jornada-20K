@@ -42,7 +42,11 @@ do
         "$ROOT/software/ce_bsp/$source" -o "$TMP/${source%.c}.o"
 done
 
-"$CC" -mb -m4-nofpu -nostdlib -nostartfiles -nodefaultlibs \
+# Do not pass -mb to the GCC driver at link time: the packaged linker
+# omits the shelf_linux emulation. Object files are already big-endian;
+# -Wl,-EB selects big-endian output using the supported default emulation.
+"$CC" -m4-nofpu -nostdlib -nostartfiles -nodefaultlibs \
+    -Wl,-EB \
     -Wl,-T,"$ROOT/bootrom/jornada_boot.ld" \
     -Wl,--gc-sections -Wl,--no-undefined -Wl,--build-id=none \
     -Wl,-Map,"$TMP/jornada_boot.map" \
