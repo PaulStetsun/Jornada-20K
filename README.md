@@ -46,7 +46,7 @@ The current pin adapter is written for the selected BSC configuration:
 - BSC multiplexed address pins A[12:2] feed SDRAM A[10:0].
 - Physical BSC A[14:13] feed SDRAM BA[1:0] for bank-addressed commands; MRS, auto-refresh and precharge-all use BA=00.
 
-The pin translation has a standalone simulation test. That test proves the adapter's command/address wiring logic only. **It does not prove that the BSC has been configured, that the SDRAM has been initialized, or that physical memory reads and writes work on the board.** The boot ROM contains a candidate BSC setup (BCR1=0x0008, BCR2=0x3FF0, WCR1=0x3FF3, WCR2=0xFFDF, MCR=0x523C) and performs selected read/write checks at row, bank and top-of-memory boundaries. This program and its assembled words are verified in CI, but this is not proof that the physical SDRAM works on the board. The first hardware test should check that the PASS LED lights; FAIL means the CPU reached the memory test and readback differed.
+The pin translation has a standalone simulation test. That test proves the adapter's command/address wiring logic only. **It does not prove that the BSC has been configured, that the SDRAM has been initialized, or that physical memory reads and writes work on the board.** The boot ROM contains a candidate BSC setup (BCR1=0x0008, BCR2=0x3FF0, WCR1=0x3FF3, WCR2=0xFFDF, MCR=0x563C) and performs selected read/write checks at row, bank and top-of-memory boundaries. This program and its assembled words are verified in CI, but this is not proof that the physical SDRAM works on the board. The first hardware test should check that the PASS LED lights; FAIL means the CPU reached the memory test and readback differed.
 
 ### Display and pointer
 
