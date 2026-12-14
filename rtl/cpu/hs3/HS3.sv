@@ -592,6 +592,8 @@ sh7709s_adc u_adc (
     .o_REG_RDATA            (PBUS2_ADC.rdata            ),
     .i_ADC_CHANNEL1         (i_ADC_CHANNEL1              ),
     .i_ADC_CHANNEL2         (i_ADC_CHANNEL2              ),
+    .i_SCPT_O               (o_SCPT_O                    ),
+    .i_SCPT_OE              (o_SCPT_OE                   ),
     .o_ADC_REQ              (adc_req                    )
 );
 
