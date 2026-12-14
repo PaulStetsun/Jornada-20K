@@ -67,7 +67,7 @@ The currently selected mapping assumes:
 - 32-bit SDRAM data bus.
 - Lower SDRAM half selected.
 - SH address A[12:2] drives SDRAM A[10:0].
-- SH address A[23:22] drives SDRAM BA[1:0].
+- SH7709 BSC's *multiplexed physical address pins* A[15:14] drive SDRAM BA[1:0] for AMX=0100 / 32-bit mode. The BSC internally derives those physical bank-pin positions from virtual/physical address bits A[23:22] and holds them through row/column phases.
 
 The pin mapping has a standalone simulation test. This only verifies the RTL wiring; it does not initialise the BSC, initialise the physical SDRAM, or prove read/write operation on the board.
 
