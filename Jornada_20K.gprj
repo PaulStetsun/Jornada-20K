@@ -41,11 +41,8 @@
     <File path="rtl/vendor/gowin_rpll/gowin_rpll.v" type="file.verilog" enable="1"/>
     <File path="rtl/video/jornada_vga_timing.v" type="file.verilog" enable="1"/>
     <File path="rtl/video/jornada_test_pattern.v" type="file.verilog" enable="1"/>
-    <File path="rtl/input/jornada_companion_mouse.v" type="file.verilog" enable="1"/>
     <File path="rtl/input/jornada_ps2_keyboard.v" type="file.verilog" enable="1"/>
     <File path="rtl/input/jornada_companion_keyboard.v" type="file.verilog" enable="1"/>
-    <File path="rtl/input/jornada_mouse_touch.v" type="file.verilog" enable="1"/>
-    <File path="rtl/input/jornada_pen_video_cdc.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/companion/mcu_spi.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/gowin_rpll/gowin_rpll2.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/gowin_clkdiv/gowin_clkdiv.v" type="file.verilog" enable="1"/>
