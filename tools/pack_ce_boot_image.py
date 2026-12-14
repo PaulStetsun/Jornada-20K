@@ -5,8 +5,9 @@ Disk layout:
   LBA 0: 512-byte JCEBOOT1 manifest
   LBA 1+: byte-exact Windows CE B000FF/MSBIN file, zero-padded to a sector
 
-This is a raw block image intended for a Companion image backend. It is not
-an SD-card filesystem image and does not program the FPGA.
+This is a raw image for the onboard Tang Nano 20K microSD slot. Write it
+directly to the card with a raw-disk imaging tool; do not copy it as a file
+onto a FAT filesystem. It does not program the FPGA.
 """
 from __future__ import annotations
 
@@ -70,7 +71,7 @@ def build_boot_image(msbin: bytes, ram_start: int, ram_size: int) -> bytes:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Create a raw Companion disk image containing one CE NK.BIN."
+        description="Create a raw microSD card image containing one CE NK.BIN."
     )
     parser.add_argument("input", type=Path, help="Windows CE B000FF/MSBIN NK.BIN")
     parser.add_argument("output", type=Path, help="output raw .img file")
@@ -92,8 +93,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"NK.BIN LBA:      {IMAGE_LBA}")
         print(f"NK.BIN size:     {len(msbin)} bytes (exact length stored in manifest)")
         print(f"RAM window:      0x{args.ram_start:08X} + 0x{args.ram_size:X}")
-        print("NOTE: expose this raw image to the Companion as one block device; "
-              "this does not make the FPGA boot CE by itself.")
+        print("NOTE: write this image directly to the onboard microSD as a raw disk image; "
+              "do not copy it onto a filesystem. This does not make the FPGA boot CE by itself.")
         return 0
     except (OSError, ImageFormatError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
