@@ -8,7 +8,7 @@
 //
 // With AMX=0100, the SH7709S pin map is:
 //   SH A[12:2] -> SDRAM A[10:0]
-//   SH A[23:22] -> SDRAM BA[1:0]
+//   SH physical address pins A[15:14] -> SDRAM BA[1:0] (AMX=0100, 32-bit)
 //   RAS3L/CASL/CS3/RD_WR -> SDRAM RAS/CAS/CS/WE
 //   WE[3:0] -> SDRAM DQM[3:0]
 // The memory controller itself remains the native SH7709S BSC.
@@ -41,7 +41,7 @@ module jornada_sh7709s_sdram_pins (
     assign bsc_d_i = IO_sdram_dq;
 
     assign O_sdram_addr = bsc_a[12:2];
-    assign O_sdram_ba = bsc_a[23:22];
+    assign O_sdram_ba = bsc_a[15:14];
 
     assign O_sdram_cs_n = bsc_cs3_n;
     assign O_sdram_ras_n = bsc_ras3l_n;
