@@ -137,7 +137,17 @@ logic   [31:0]  tea;
 logic           pipe_d_pref;        //PREF sideband: pipeline -> cache data port
 logic           pipe_i_squash;      //wrong-path fetch sideband: pipeline -> cache (abort fill)
 
-LBus            LBUS_PIPE();       //unified IF+MA L bus: int_pipe (master) <-> u_cache (slave), direct
+LBus            LBUS_PIPE();       //virtual L-bus from the integer pipeline
+LBus            LBUS_CACHE();      //physical/translated L-bus into the cache
+
+wire            mmu_fault_pending;
+wire    [11:0]  mmu_fault_expevt;
+wire    [31:0]  mmu_fault_vector;
+wire    [31:0]  mmu_fault_addr;
+wire            mmu_fault_write;
+wire            mmu_fault_fetch;
+wire    [2:0]   mmu_fault_class;
+wire            mmu_fault_ack;
 
 assign  core_rst_n = i_RST_n & i_POR_n;
 
@@ -263,6 +273,38 @@ int_pipe #(
 );
 
 
+
+
+///////////////////////////////////////////////////////////
+//////  SH7709S MMU / TLB
+////
+
+/*
+    Translate the virtual L-bus before the cache lookup. PTE C-bit selects
+    the original cacheable P0/P3 segment or the P2 non-cacheable alias.
+    P4 register accesses and the exception handler's TEA registers keep their
+    original addresses. MMU control registers are serviced by the bridge.
+*/
+sh7709s_mmu_lbus u_mmu_bridge (
+    .clk                    (i_CLK                                  ),
+    .reset_n                (core_rst_n                             ),
+    .user_mode              (!ctrl_sr[30]                           ),
+    .ldtlb                  (pipe_ldtlb_valid                       ),
+    .i_i_squash             (pipe_i_squash                          ),
+
+    .V_BUS                  (LBUS_PIPE                              ),
+    .P_BUS                  (LBUS_CACHE                             ),
+
+    .mmu_fault_pending      (mmu_fault_pending                      ),
+    .mmu_fault_expevt       (mmu_fault_expevt                       ),
+    .mmu_fault_vector       (mmu_fault_vector                       ),
+    .mmu_fault_addr         (mmu_fault_addr                         ),
+    .mmu_fault_write        (mmu_fault_write                        ),
+    .mmu_fault_fetch        (mmu_fault_fetch                        ),
+    .mmu_fault_class        (mmu_fault_class                        ),
+    .mmu_fault_ack          (mmu_fault_ack                          )
+);
+
 ///////////////////////////////////////////////////////////
 //////  Cache Controller
 ////
@@ -278,7 +320,7 @@ cache #(
     .i_CLK                  (i_CLK                                  ),
     .i_CEN                  (i_CEN                                  ),
 
-    .PIPE_L_BUS             (LBUS_PIPE                             ),
+    .PIPE_L_BUS             (LBUS_CACHE                            ),
     .i_I_SQUASH             (pipe_i_squash                          ),
     .i_PIPE_D_PREF          (pipe_d_pref                            ),
 
@@ -373,6 +415,14 @@ exc_handler #(
     .i_PIPE_RETIRE_PC       (pipe_retire_pc                         ),
     .i_PIPE_INT_BOUNDARY    (pipe_int_boundary                      ),
     .i_PIPE_INT_NEXT_PC     (pipe_int_next_pc                       ),
+
+    .i_MMU_FAULT_PENDING    (mmu_fault_pending                      ),
+    .i_MMU_FAULT_EXPEVT     (mmu_fault_expevt                       ),
+    .i_MMU_FAULT_VECTOR     (mmu_fault_vector                       ),
+    .i_MMU_FAULT_ADDR       (mmu_fault_addr                         ),
+    .i_MMU_FAULT_WRITE      (mmu_fault_write                        ),
+    .i_MMU_FAULT_FETCH      (mmu_fault_fetch                        ),
+    .o_MMU_FAULT_ACK        (mmu_fault_ack                          ),
 
     .i_NMI_VALID            (i_NMI_VALID                            ),
     .i_NMI_BLMSK            (i_NMI_BLMSK                            ),
