@@ -14,7 +14,7 @@ for tool in "$AS" "$OBJCOPY" "$OBJDUMP"; do
     }
 done
 
-"$AS" -m3 -big -o "$TMP/jornada_boot.o" "$ROOT/bootrom/jornada_boot.S"
+"$AS" --isa=all --big -o "$TMP/jornada_boot.o" "$ROOT/bootrom/jornada_boot.S"
 "$OBJCOPY" -O binary -j .text "$TMP/jornada_boot.o" "$TMP/jornada_boot.bin"
 python3 "$ROOT/tools/bootrom_to_verilog.py" "$TMP/jornada_boot.bin" "$ROOT/rtl/boot/jornada_boot_rom.v"
 "$OBJDUMP" -d "$TMP/jornada_boot.o" > "$ROOT/bootrom/jornada_boot.dis"
