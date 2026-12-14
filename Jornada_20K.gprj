@@ -13,6 +13,7 @@
     <File path="rtl/cpu/hs3/cpu_core/int_pipe_pkg.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/cpu_bus_if.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/peri/peri_bus_if.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/sh7709s_adc.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/int_pipe_mem.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/cache_mem.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/agu.sv" type="file.verilog" enable="1"/>
@@ -40,7 +41,9 @@
     <File path="rtl/video/jornada_test_pattern.v" type="file.verilog" enable="1"/>
     <File path="rtl/input/jornada_companion_mouse.v" type="file.verilog" enable="1"/>
     <File path="rtl/input/jornada_ps2_keyboard.v" type="file.verilog" enable="1"/>
+    <File path="rtl/input/jornada_companion_keyboard.v" type="file.verilog" enable="1"/>
     <File path="rtl/input/jornada_mouse_touch.v" type="file.verilog" enable="1"/>
+    <File path="rtl/input/jornada_pen_video_cdc.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/companion/mcu_spi.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/gowin_rpll/gowin_rpll2.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/gowin_clkdiv/gowin_clkdiv.v" type="file.verilog" enable="1"/>
