@@ -198,8 +198,7 @@ int sh7709_sdc_init(uint32_t timeout)
     int version2 = 0;
     int ready = 0;
 
-    sd_initialized = 0;
-    sd_high_capacity = 0;
+    SDC_STATE_WORD = 0u;
     if (timeout == 0u)
         return SH7709_SDC_EINVAL;
 
@@ -280,8 +279,9 @@ int sh7709_sdc_init(uint32_t timeout)
     if (status != SH7709_SDC_OK)
         return status;
 
-    sd_high_capacity = version2 && ((ocr[0] & 0x40u) != 0u);
-    if (!sd_high_capacity) {
+    if (version2 && ((ocr[0] & 0x40u) != 0u))
+        SDC_STATE_WORD |= SD_STATE_HIGH_CAPACITY;
+    if ((SDC_STATE_WORD & SD_STATE_HIGH_CAPACITY) == 0u) {
         status = sdc_command(SD_CMD16, SH7709_SDC_SECTOR_SIZE,
                              0xFFu, &r1, timeout);
         sdc_deselect(timeout);
@@ -371,7 +371,7 @@ int sh7709_sdc_write_sector(uint32_t lba,
 
     if (buffer == 0 || timeout == 0u)
         return SH7709_SDC_EINVAL;
-    if (!sd_initialized)
+    if ((SDC_STATE_WORD & SD_STATE_INITIALISED) == 0u)
         return SH7709_SDC_ENOINIT;
 
     status = sdc_block_argument(lba, &argument);
