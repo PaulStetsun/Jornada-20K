@@ -6,7 +6,9 @@ module tb_jornada_sdram_pins;
     wire [31:0] bsc_d_i;
     reg bsc_cs3_n = 1;
     reg bsc_ras3l_n = 1;
+    reg bsc_ras3u_n = 1;
     reg bsc_casl_n = 1;
+    reg bsc_casu_n = 1;
     reg bsc_rd_wr = 1;
     reg [3:0] bsc_we_n = 4'hf;
     reg bsc_cke = 0;
@@ -22,7 +24,8 @@ module tb_jornada_sdram_pins;
         .bsc_a(bsc_a), .bsc_d_o(bsc_d_o), .bsc_d_oe(bsc_d_oe),
         .bsc_d_i(bsc_d_i),
         .bsc_cs3_n(bsc_cs3_n), .bsc_ras3l_n(bsc_ras3l_n),
-        .bsc_casl_n(bsc_casl_n), .bsc_rd_wr(bsc_rd_wr),
+        .bsc_ras3u_n(bsc_ras3u_n), .bsc_casl_n(bsc_casl_n),
+        .bsc_casu_n(bsc_casu_n), .bsc_rd_wr(bsc_rd_wr),
         .bsc_we_n(bsc_we_n), .bsc_cke(bsc_cke), .bsc_ckio(bsc_ckio),
         .IO_sdram_dq(IO_sdram_dq), .O_sdram_addr(O_sdram_addr),
         .O_sdram_ba(O_sdram_ba), .O_sdram_cs_n(O_sdram_cs_n),
@@ -42,7 +45,9 @@ module tb_jornada_sdram_pins;
 
         bsc_cs3_n = 0;
         bsc_ras3l_n = 0;
+        bsc_ras3u_n = 0;
         bsc_casl_n = 0;
+        bsc_casu_n = 0;
         bsc_rd_wr = 0;
         bsc_we_n = 4'b1010;
         bsc_cke = 1;
