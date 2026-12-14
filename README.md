@@ -4,6 +4,8 @@ An experimental FPGA-native handheld-computer platform for the **Sipeed Tang Nan
 
 The long-term goal is to run Windows CE on a recreated Jornada-class SoC implemented in RTL. This repository is not a PC emulator running on a soft CPU: the SH-3-compatible CPU, bus fabric and peripherals are intended to execute directly in the FPGA.
 
+The 620LX's native 640×240 screen is **8:3**, not 16:9. This target was selected for SH7709/CE platform compatibility. HDMI output scaling can change the presentation, but a native 16:9 guest display mode would require a different display driver/BSP and must not distort the original 640×240 mode.
+
 > **Current state:** the SH7709-family CPU core, MMU path, board-level HDMI test raster, Companion mouse input, PS/2 keyboard-to-matrix bridge and several simulation tests are in the repository. The current top still uses a temporary NOP ROM source. It does **not** boot Windows CE, and the SDRAM path has not yet been proven by read/write testing on the physical board.
 
 ## Target platform
