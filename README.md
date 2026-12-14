@@ -1,8 +1,8 @@
 # Jornada-20K
 
-FPGA-native SH-3 handheld-computer experiment for the **Sipeed Tang Nano 20K**. The hardware reference is the **HP Jornada 620LX / Hitachi SH7709**. The name is a project label: this is not a complete Jornada clone yet.
+FPGA-native SH-3 handheld-computer project for the **Sipeed Tang Nano 20K**. The HP Jornada 620LX / Hitachi SH7709 is a useful peripheral reference, not a requirement to reproduce that exact PDA. The target is a custom compact SH-3 handheld capable of running a suitably built Windows CE image.
 
-The goal is to run Windows CE natively on a recreated SH-3 platform. This is not a PC emulator or a software CPU emulator. The CPU and selected SoC peripherals execute as RTL in the FPGA.
+The goal is to run Windows CE natively on a custom SH-3 system. This is not a PC emulator or software CPU emulator: the CPU and selected SoC/peripheral logic execute as RTL in the FPGA.
 
 > **Current milestone: integrated SH-3 bring-up platform. Windows CE does not boot yet.** The top combines the HS3 SH-3 core, MMU bridge, native BSC, board SDRAM, HDMI test raster, Companion HID keyboard-to-matrix adapter, Companion mouse-to-ADC touch adapter, and direct PS/2 keyboard fallback. The generated bare-metal ROM configures and tests SDRAM. CI tests the RTL blocks and integrated board top; Gowin synthesis, place-and-route, timing closure and physical board operation still need to be checked.
 
@@ -11,14 +11,14 @@ The goal is to run Windows CE natively on a recreated SH-3 platform. This is not
 | Item | HP Jornada 620LX reference | Tang Nano 20K implementation |
 |---|---|---|
 | CPU | Hitachi SH7709 / SH-3, 75 MHz | HyperSquid3 SH-3 RTL, 64.8 MHz project clock |
-| OS | Windows CE 2.0 / Handheld PC | Not booted yet |
+| OS | Windows CE 2.0 / Handheld PC generation | Custom CE 2.x BSP/OAL target; not booted yet |
 | Display | 640×240 colour LCD | 640×480 HDMI test raster; logical 640×240 area centred |
-| RAM | 16 MiB | 8 MiB embedded 32-bit SDR SDRAM |
+| RAM | 16 MiB | 8 MiB embedded 32-bit SDR SDRAM; reduced-memory custom target |
 | Keyboard | Scanned 8×16 matrix | Companion USB HID or direct PS/2 Set-2 translated to the matrix |
 | Pointer | SH7709 ADC touch panel | Companion USB HID mouse translated to ADC channels 1/2 and PTH3 |
-| Companion | HD64461 | Not implemented yet |
+| Companion | HD64461 | Partial SH7709 peripheral models + Companion storage/input adapters |
 
-The 8 MiB board RAM is half the reference 620LX memory. The project will need a Windows CE BSP/OAL configured for the reduced physical map, additional RAM hardware, or a different software target. An unmodified 620LX ROM must not be assumed to boot.
+The board's 8 MiB SDRAM is the selected design target, not a temporary reason to change CPU architecture. Early Windows CE Handheld PC configurations were announced with base memory as low as 2 MiB, but this does not guarantee that an arbitrary CE image fits. The actual target must be a custom Windows CE 2.x image and BSP/OAL configured for this FPGA memory map. An unmodified Jornada 620LX ROM (a 16 MiB device) must not be assumed to boot. See [the target profile](docs/WINDOWS_CE_TARGET.md).
 
 The Jornada panel ratio is **8:3**, not 16:9. HDMI currently adds vertical space around the 640×240 logical region; it does not change the guest resolution or implement a CE display driver.
 
@@ -65,6 +65,12 @@ A USB HID mouse connected to the RP2040 Companion sends relative motion and butt
 
 The HDMI cursor uses a toggle handshake to transfer a coherent coordinate snapshot into the pixel clock domain. This is an initial digital touch-panel model, not a complete analog ADC or HD64461 implementation. It is not a PC-style PS/2 mouse port: the Companion receives USB HID and the FPGA exposes the Jornada-native touch interface.
 
+### Companion sector storage
+- SH-3 P2 alias `0xA4000200..0xA400021F` exposes command/status, drive, 32-bit LBA, sector count and a data FIFO.
+- The 512-byte sector buffer is built from four Gowin 256×8 synchronous BSRAM banks; the BSC applies an extra wait cycle for its read path.
+- Companion SPI target 3 transports sector payloads between the RP2040 side and the FPGA. The block protocol has a standalone regression test.
+- The Companion storage firmware and CE block-device driver are not yet complete. The onboard microSD socket pins are kept separate and parked safely; this is not a native SD-card electrical controller.
+
 ### Companion mouse wiring
 
 | Signal | FPGA pin |
@@ -107,7 +113,7 @@ gw_sh build.tcl
 
 On Windows the shell may be named `gw_sh.exe`. `build.tcl` selects `jornada_sh7709s_top` and invokes Gowin's complete `run all` flow.
 
-The Python check verifies project XML, device/part, required files, all HS3 source files, top selection in the TCL script, and that the CST pin names exist as top-level ports. It is only a static preflight check; it does not synthesize the design.
+The Python check verifies project XML, device/part, required files, all HS3 source files, top selection in the TCL script, top-port names, and the exact shared package-pin map from `Next186-Tang-Nano-20K`. It is only a static preflight check; it does not synthesize the design.
 
 ## Simulation and CI
 
@@ -117,6 +123,7 @@ Current automated checks include:
 - HDMI raster / Companion mouse smoke test.
 - Companion HID keyboard-to-matrix make/release test.
 - SH7709 ADC conversion, data format, SCPT axis selection and interrupt request test.
+- Companion SDC command/status, IRQ, LBA, 512-byte BSRAM stream and CPU/MCU data-path test.
 - SH7709S MMU/TLB translation and protection test.
 - SDRAM pin translation and phase-clock tests.
 - PS/2 Set-2 receive, parity, make/break, multiple pressed keys, E0 extended-key handling, E1 Pause suppression, and matrix scanning.
@@ -130,11 +137,11 @@ These automated tests verify RTL components and elaboration. They do not establi
 
 1. Validate SDRAM initialization, timing, byte lanes and refresh on the physical board; add a longer retention/address test.
 2. Add an actual memory-backed boot path and a loader for user-supplied firmware.
-3. Implement the **HD64461** companion controller blocks required by the 620LX, especially system registers, interrupt routing, timers, UART and LCD controller.
-4. Implement framebuffer storage, CPU-visible LCD registers and video DMA/scanout. The present HDMI output is only a test raster.
-5. Validate the SH7709 ADC/PTH3 touch model with the CE touch driver, including the complete scan and interrupt sequence. The current model is digital and only covers the single-channel touch path.
-6. Obtain a lawful 620LX ROM image or build a compatible Windows CE 2.0 BSP/OAL with the 8 MiB memory map; match reset, memory, interrupts, LCD and peripheral expectations.
-7. Run the complete Gowin flow, inspect timing closure, then validate the bitstream on the physical board.
+3. Build or obtain a valid Windows CE 2.x SH-3 image and implement its board-specific startup/OAL for the 8 MiB memory map, exception vectors, page tables, timers and interrupt routing.
+4. Implement the CE-facing display path: framebuffer storage, a minimal LCD/display controller and scanout. The present HDMI output is only a test raster.
+5. Finish and validate the Companion SDC firmware protocol and add the CE block-device driver; test sectors, errors, timeouts and media changes end to end.
+6. Add the remaining UART/audio/serial facilities required by the selected CE image. The Next186-compatible physical pins are reserved and currently held at safe idle levels.
+7. Run the complete Gowin flow, inspect resource/timing closure, then validate the bitstream and CE boot on physical hardware.
 
 ## References and provenance
 
@@ -143,6 +150,7 @@ These automated tests verify RTL components and elaboration. They do not establi
 - [Linux Jornada 6xx keyboard driver](https://github.com/torvalds/linux/blob/master/drivers/input/keyboard/jornada680_kbd.c) — matrix/key-position reference.
 - [NetBSD hpcsh support status](https://wiki.netbsd.org/ports/hpcsh/hpcsh_support_status/) — platform reference.
 - [Tang Nano 20K SDRAM example](https://github.com/nand2mario/sdram-tang-nano-20k) — board memory wiring reference.
-- [Platform register map and notes](docs/PLATFORM_620LX.md).
+- [Custom compact Windows CE target profile](docs/WINDOWS_CE_TARGET.md).
+- [620LX-specific register map and hardware notes](docs/PLATFORM_620LX.md).
 
 `Next186-Tang-Nano-20K` is used as a read-only board-level reference. No files in that repository are modified by this project.
