@@ -74,12 +74,15 @@ module sh7709s_mmu (
     reg        tlb_d       [0:127];
     reg        tlb_sh      [0:127];
 
-    integer i;
-    integer way_i;
-    integer slot_i;
-    integer lookup_index;
+    integer comb_way;
+    integer comb_slot;
+    integer comb_index;
     integer first_invalid_way;
     integer selected_way;
+    integer seq_i;
+    integer seq_index;
+    integer seq_slot;
+    integer seq_way;
     reg     tag_match;
     reg     hit;
     reg     hit_v;
@@ -117,9 +120,9 @@ module sh7709s_mmu (
         fault_vector = 32'h0000_0100;
         fault_way = 2'b00;
 
-        lookup_index = access_vaddr[16:12];
+        comb_index = access_vaddr[16:12];
         if (mmucr[1])
-            lookup_index = lookup_index ^ pteh[4:0];
+            comb_index = comb_index ^ pteh[4:0];
 
         first_invalid_way = -1;
         selected_way = -1;
@@ -131,18 +134,18 @@ module sh7709s_mmu (
         hit_c = 1'b0;
         hit_d = 1'b0;
 
-        // P4 (E/F segment) contains the SH-3's internal register space.
-        if (access_vaddr[31:29] == 3'b111) begin
-            physical_addr = access_vaddr;
-            cacheable = 1'b0;
-        end
-        // A user-mode address with bit 31 set is an address error, regardless
-        // of whether address translation is enabled.
-        else if (access_valid && user_mode && access_vaddr[31]) begin
+        // A user-mode address with bit 31 set is an address error, including
+        // the privileged P4 register region.
+        if (access_valid && user_mode && access_vaddr[31]) begin
             fault_valid = 1'b1;
             fault_class = FAULT_ADDRESS;
             fault_expevt = access_write ? 12'h100 : 12'h0E0;
             fault_vector = 32'h0000_0100;
+        end
+        // P4 (E/F segment) contains the SH-3's internal register space.
+        else if (access_vaddr[31:29] == 3'b111) begin
+            physical_addr = access_vaddr;
+            cacheable = 1'b0;
         end
         // MMU disabled: physical memory is the low 29-bit shadow.
         else if (!mmucr[0]) begin
@@ -164,29 +167,29 @@ module sh7709s_mmu (
         end
         // P0/U0 and P3 are translated through the TLB.
         else if (access_valid) begin
-            for (way_i = 0; way_i < 4; way_i = way_i + 1) begin
-                slot_i = lookup_index * 4 + way_i;
+            for (comb_way = 0; comb_way < 4; comb_way = comb_way + 1) begin
+                comb_slot = comb_index * 4 + comb_way;
 
-                if (!tlb_v[slot_i] && first_invalid_way < 0)
-                    first_invalid_way = way_i;
+                if (!tlb_v[comb_slot] && first_invalid_way < 0)
+                    first_invalid_way = comb_way;
 
-                tag_match = tlb_present[slot_i] &&
-                    (tlb_vpn_hi[slot_i] == access_vaddr[31:17]) &&
-                    (tlb_sz[slot_i] ||
-                     (tlb_vpn_lo[slot_i] == access_vaddr[11:10])) &&
-                    (tlb_sh[slot_i] ||
+                tag_match = tlb_present[comb_slot] &&
+                    (tlb_vpn_hi[comb_slot] == access_vaddr[31:17]) &&
+                    (tlb_sz[comb_slot] ||
+                     (tlb_vpn_lo[comb_slot] == access_vaddr[11:10])) &&
+                    (tlb_sh[comb_slot] ||
                      ((!user_mode && mmucr[8])) ||
-                     (tlb_asid[slot_i] == pteh[7:0]));
+                     (tlb_asid[comb_slot] == pteh[7:0]));
 
                 if (tag_match && !hit) begin
                     hit = 1'b1;
-                    selected_way = way_i;
-                    hit_v = tlb_v[slot_i];
-                    hit_ppn = tlb_ppn[slot_i];
-                    hit_pr = tlb_pr[slot_i];
-                    hit_sz = tlb_sz[slot_i];
-                    hit_c = tlb_c[slot_i];
-                    hit_d = tlb_d[slot_i];
+                    selected_way = comb_way;
+                    hit_v = tlb_v[comb_slot];
+                    hit_ppn = tlb_ppn[comb_slot];
+                    hit_pr = tlb_pr[comb_slot];
+                    hit_sz = tlb_sz[comb_slot];
+                    hit_c = tlb_c[comb_slot];
+                    hit_d = tlb_d[comb_slot];
                 end
             end
 
@@ -236,18 +239,18 @@ module sh7709s_mmu (
             ttb <= 32'h0000_0000;
             tea <= 32'h0000_0000;
             mmucr <= 32'h0000_0000;
-            for (i = 0; i < 128; i = i + 1) begin
-                tlb_present[i] <= 1'b0;
-                tlb_vpn_hi[i] <= 15'd0;
-                tlb_vpn_lo[i] <= 2'd0;
-                tlb_asid[i] <= 8'd0;
-                tlb_v[i] <= 1'b0;
-                tlb_ppn[i] <= 19'd0;
-                tlb_pr[i] <= 2'd0;
-                tlb_sz[i] <= 1'b0;
-                tlb_c[i] <= 1'b0;
-                tlb_d[i] <= 1'b0;
-                tlb_sh[i] <= 1'b0;
+            for (seq_i = 0; seq_i < 128; seq_i = seq_i + 1) begin
+                tlb_present[seq_i] <= 1'b0;
+                tlb_vpn_hi[seq_i] <= 15'd0;
+                tlb_vpn_lo[seq_i] <= 2'd0;
+                tlb_asid[seq_i] <= 8'd0;
+                tlb_v[seq_i] <= 1'b0;
+                tlb_ppn[seq_i] <= 19'd0;
+                tlb_pr[seq_i] <= 2'd0;
+                tlb_sz[seq_i] <= 1'b0;
+                tlb_c[seq_i] <= 1'b0;
+                tlb_d[seq_i] <= 1'b0;
+                tlb_sh[seq_i] <= 1'b0;
             end
         end else begin
             if (reg_write) begin
@@ -258,8 +261,8 @@ module sh7709s_mmu (
                         mmucr[1:0] <= reg_wdata[1:0];
                         // TF is write-one-to-flush and always reads as zero.
                         if (reg_wdata[2]) begin
-                            for (i = 0; i < 128; i = i + 1)
-                                tlb_v[i] <= 1'b0;
+                            for (seq_i = 0; seq_i < 128; seq_i = seq_i + 1)
+                                tlb_v[seq_i] <= 1'b0;
                         end
                     end
                     REG_PTEH: pteh <= {reg_wdata[31:10], 2'b00,
@@ -282,23 +285,23 @@ module sh7709s_mmu (
             end
 
             if (ldtlb) begin
-                lookup_index = pteh[16:12];
+                seq_index = pteh[16:12];
                 if (mmucr[1])
-                    lookup_index = lookup_index ^ pteh[4:0];
-                selected_way = mmucr[5:4];
-                slot_i = lookup_index * 4 + selected_way;
+                    comb_index = comb_index ^ pteh[4:0];
+                seq_way = mmucr[5:4];
+                seq_slot = seq_index * 4 + seq_way;
 
-                tlb_present[slot_i] <= 1'b1;
-                tlb_vpn_hi[slot_i] <= pteh[31:17];
-                tlb_vpn_lo[slot_i] <= pteh[11:10];
-                tlb_asid[slot_i] <= pteh[7:0];
-                tlb_v[slot_i] <= ptel[8];
-                tlb_ppn[slot_i] <= ptel[28:10];
-                tlb_pr[slot_i] <= ptel[6:5];
-                tlb_sz[slot_i] <= ptel[4];
-                tlb_c[slot_i] <= ptel[3];
-                tlb_d[slot_i] <= ptel[2];
-                tlb_sh[slot_i] <= ptel[1];
+                tlb_present[comb_slot] <= 1'b1;
+                tlb_vpn_hi[comb_slot] <= pteh[31:17];
+                tlb_vpn_lo[comb_slot] <= pteh[11:10];
+                tlb_asid[comb_slot] <= pteh[7:0];
+                tlb_v[comb_slot] <= ptel[8];
+                tlb_ppn[comb_slot] <= ptel[28:10];
+                tlb_pr[comb_slot] <= ptel[6:5];
+                tlb_sz[comb_slot] <= ptel[4];
+                tlb_c[comb_slot] <= ptel[3];
+                tlb_d[comb_slot] <= ptel[2];
+                tlb_sh[comb_slot] <= ptel[1];
             end
         end
     end
