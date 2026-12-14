@@ -155,8 +155,11 @@ _start:
         mov.l   @r0, r2
         mov.l   .Lexpect_half_test, r1
         cmp/eq  r1, r2
-        bt      .Lboot_pass
+        bt      .Lhalf_test_ok
         bra     .Lboot_fail
+        nop
+.Lhalf_test_ok:
+        bra     .Lboot_pass
         nop
 
         .balign 4
