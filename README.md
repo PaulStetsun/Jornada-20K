@@ -148,7 +148,7 @@ These automated tests verify RTL components and elaboration. They do not establi
 ## Work still required for Windows CE
 
 1. Validate SDRAM initialization, timing, byte lanes and refresh on the physical board; add a longer retention/address test.
-2. Add an actual memory-backed boot path and a loader for user-supplied firmware.
+2. Obtain or build a matching Windows CE 2.x SH-3 NK.BIN and complete its board-specific BSP/OAL startup, page-table, exception and interrupt configuration.
 3. Build or obtain a valid Windows CE 2.x SH-3 image and implement its board-specific startup/OAL for the 8 MiB memory map, exception vectors, page tables, timers and interrupt routing.
 4. Implement the CE-facing display path: framebuffer storage, a minimal LCD/display controller and scanout. The present HDMI output is only a test raster.
 5. Finish the CE-facing block-device/FAT driver on top of the native microSD sector API; test sectors, errors, timeouts, card removal and write protection end to end.
