@@ -81,6 +81,7 @@ jobs:
             rtl/video/jornada_vga_timing.v \
             rtl/video/jornada_test_pattern.v \
             rtl/input/jornada_companion_mouse.v \
+            rtl/input/jornada_ps2_keyboard.v \
             rtl/input/jornada_mouse_touch.v \
             rtl/vendor/companion/mcu_spi.v \
             rtl/vendor/hdmi/svo_tmds.v \
