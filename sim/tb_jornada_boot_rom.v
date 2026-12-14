@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 module tb_jornada_boot_rom;
-    reg [25:0] address = 26'd0;
+    reg [25:0] address = 26'h0000004;
     wire [31:0] data;
 
     jornada_boot_rom dut (
