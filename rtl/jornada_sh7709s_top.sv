@@ -176,7 +176,7 @@ module jornada_sh7709s_top #(
             boot_pass_seen <= 1'b0;
             boot_fail_seen <= 1'b0;
         end else if (bootrom_read) begin
-            if (bsc_a[10:2] == 9'h1FC) boot_pass_seen <= 1'b1;
+            if (bsc_a[10:2] == 9'h1FC) boot_pass_seen <= 1'b1; // SDRAM validation handoff
             if (bsc_a[10:2] == 9'h1FE) boot_fail_seen <= 1'b1;
         end
     end
