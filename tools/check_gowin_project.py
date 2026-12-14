@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "Jornada_20K.gprj"
 BUILD = ROOT / "build.tcl"
+PROCESS_CONFIG = ROOT / "impl" / "Jornada_20K_process_config.json"
 
 EXPECTED_DEVICE = "GW2AR-18C"
 EXPECTED_PART = "GW2AR-LV18QN88C8/I7"
@@ -48,6 +49,19 @@ def main() -> None:
         fail(f"missing project file: {PROJECT.relative_to(ROOT)}")
     if not BUILD.is_file():
         fail(f"missing build script: {BUILD.relative_to(ROOT)}")
+    if not PROCESS_CONFIG.is_file():
+        fail(f"missing Gowin GUI process configuration: {PROCESS_CONFIG.relative_to(ROOT)}")
+
+    try:
+        process_config = __import__("json").loads(PROCESS_CONFIG.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as exc:
+        fail(f"invalid Gowin process configuration: {exc}")
+    if process_config.get("Verilog_Standard") != "Vlg_Std_Sysv2017":
+        fail("Gowin GUI process configuration must select SystemVerilog 2017")
+    if process_config.get("TopModule") != EXPECTED_TOP:
+        fail(f"Gowin GUI process configuration must select top module {EXPECTED_TOP}")
+    if process_config.get("OUTPUT_BASE_NAME") != "Jornada_20K":
+        fail("Gowin GUI process configuration has the wrong output base name")
 
     try:
         project_xml = ET.parse(PROJECT)
@@ -108,6 +122,8 @@ def main() -> None:
         fail(f"build.tcl does not select top module {EXPECTED_TOP}")
     if "run all" not in build_text:
         fail("build.tcl does not invoke the complete Gowin flow (run all)")
+    if "set_option -verilog_std sysv2017" not in build_text:
+        fail("build.tcl does not enable SystemVerilog 2017")
 
     top_text = (ROOT / "rtl/jornada_sh7709s_top.sv").read_text(encoding="utf-8")
     if not re.search(rf"\bmodule\s+{re.escape(EXPECTED_TOP)}\b", top_text):
@@ -130,7 +146,8 @@ def main() -> None:
     print(
         "PASS: Gowin project preflight "
         f"({len(entries)} enabled files, {len(hs3_rtl)} HS3 SystemVerilog files, "
-        f"{EXPECTED_PART}, top={EXPECTED_TOP}, {len(constrained)} constrained port names)."
+        f"{EXPECTED_PART}, top={EXPECTED_TOP}, SystemVerilog 2017, "
+        f"{len(constrained)} constrained port names). "
     )
     print("NOTE: synthesis, place-and-route, timing closure and board operation still require Gowin EDA and hardware.")
 
