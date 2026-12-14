@@ -88,7 +88,7 @@ To boot an original 620LX ROM, the following is still required:
 7. SH7709 ADC and remaining board-specific interrupt wiring.
 8. A legal, user-supplied 620LX ROM image or a separately built Windows CE BSP/OAL, plus a boot path that matches this hardware.
 
-The current board top deliberately serves NOP instructions on the temporary area-0 ROM path. It is a clock/CPU/bus bring-up configuration, **not a Windows CE boot image**.
+The board top now serves a generated area-0 SH-3 boot ROM. It writes BSC configuration registers, enables periodic refresh, issues an SDRAM MRS command, waits through the startup refresh interval, and checks selected row/bank/top-of-memory locations. It then parks at 0x7F0 (PASS) or 0x7F8 (FAIL); LEDs 0 and 1 latch those states. The program is a memory bring-up test, **not a Windows CE boot image**. CI verifies assembly, generated ROM words and RTL integration, but only a physical board test can prove the SDRAM timing and memory interface.
 
 ## Public technical references
 
