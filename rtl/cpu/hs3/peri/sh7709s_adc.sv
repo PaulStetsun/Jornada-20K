@@ -34,6 +34,7 @@ module sh7709s_adc (
     reg [9:0] addrd;
     reg [2:0] conversion_channel;
     reg [5:0] conversion_count;
+    reg       adf_read;
 
     assign o_ADC_REQ = adcsr[7] & adcsr[6];
 
@@ -49,7 +50,8 @@ module sh7709s_adc (
             8'h8C: o_REG_RDATA = {24'd0, addrd[9:2]};
             8'h8E: o_REG_RDATA = {24'd0, addrd[1:0], 6'd0};
             8'h90: o_REG_RDATA = {24'd0, adcsr};
-            8'h92: o_REG_RDATA = {24'd0, adcr};
+            // SH7709 ADCR stores TRGE[7:6]; bits [5:0] read as ones.
+            8'h92: o_REG_RDATA = {24'd0, (adcr | 8'h3F)};
             default: o_REG_RDATA = 32'h0000_0000;
         endcase
     end
@@ -64,18 +66,24 @@ module sh7709s_adc (
             addrd <= 10'd0;
             conversion_channel <= 3'd0;
             conversion_count <= 6'd0;
+            adf_read <= 1'b0;
         end else if (i_CEN) begin
+            if (i_REG_STB && !i_REG_WE && i_REG_ADDR == 8'h90 && adcsr[7])
+                adf_read <= 1'b1;
             if (i_REG_STB && i_REG_WE) begin
                 case (i_REG_ADDR)
                     8'h90: begin
                         // ADF is a write-zero-to-clear status bit.
-                        if (!i_REG_WDATA[7])
+                        // ADF is read-before-clear in the SH7709 model.
+                        if (!i_REG_WDATA[7] && adf_read) begin
                             adcsr[7] <= 1'b0;
+                            adf_read <= 1'b0;
+                        end
                         adcsr[6] <= i_REG_WDATA[6];
                         adcsr[4:0] <= i_REG_WDATA[4:0];
                         if (i_REG_WDATA[5]) begin
                             conversion_channel <= i_REG_WDATA[2:0];
-                            conversion_count <= 6'd32;
+                            conversion_count <= 6'd27;
                             adcsr[5] <= 1'b1;
                             adcsr[7] <= 1'b0;
                         end else begin
@@ -83,7 +91,8 @@ module sh7709s_adc (
                             conversion_count <= 6'd0;
                         end
                     end
-                    8'h92: adcr <= i_REG_WDATA[7:0] & 8'hE0;
+                    // SH7709 only stores ADCR[7:6]; readback forces [5:0] high.
+                    8'h92: adcr <= i_REG_WDATA[7:0] & 8'hC0;
                     default: ;
                 endcase
             end
