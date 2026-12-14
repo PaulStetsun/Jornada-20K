@@ -69,6 +69,7 @@ module jornada_ps2_keyboard (
                     8'h58: set2_to_matrix = 8'd0;   // Caps Lock
                     8'h14: set2_to_matrix = 8'd2;   // Left Ctrl
                     8'h76: set2_to_matrix = 8'd4;   // Esc
+                    8'h73: set2_to_matrix = 8'd5;   // Keypad 5
                     8'h05: set2_to_matrix = 8'd8;   // F1
                     8'h06: set2_to_matrix = 8'd9;   // F2
                     8'h04: set2_to_matrix = 8'd10;  // F3
