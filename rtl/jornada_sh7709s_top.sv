@@ -240,35 +240,25 @@ module jornada_sh7709s_top #(
     wire keyboard_activity, keyboard_frame_error;
     wire companion_keyboard_activity;
 
-    // Companion SPI is clocked in the SH7709 domain so key transitions,
-    // matrix scanning and touch ADC state do not cross clock domains.
+    // Companion SPI is clocked in the SH7709 domain. Only the HID keyboard
+    // target is connected; SYS, OSD and SDC responses are harmlessly zero.
     wire spi_sys_strobe, spi_hid_strobe, spi_osd_strobe, spi_sdc_strobe;
     wire spi_start;
     wire [7:0] spi_sys_din, spi_hid_din, spi_osd_din, spi_sdc_din;
     wire [7:0] spi_dout;
-    wire sdc_irq_n;
     wire spi_activity;
 
-    // Logical Jornada panel coordinates and SH7709 ADC equivalents.
-    wire [9:0] pen_x, pen_x_video;
-    wire [7:0] pen_y, pen_y_video;
-    wire pen_down, pen_down_video;
-    wire [10:0] pen_x_ext = {1'b0, pen_x};
-    wire [10:0] pen_y_ext = {3'b000, pen_y};
-    // HP 6xx touch calibration: X=38..950, Y=80..900.
-    // Shift/add ratios approximate the exact panel endpoint mapping without
-    // a run-time divider in the FPGA datapath.
-    wire [10:0] adc_x_scaled = pen_x_ext + (pen_x_ext >> 2) +
-                               (pen_x_ext >> 3) + (pen_x_ext >> 5) +
-                               (pen_x_ext >> 6) + (pen_x_ext >> 8) +
-                               (pen_x_ext >> 10) + (pen_x_ext >> 11);
-    wire [10:0] adc_y_scaled = (pen_y_ext << 1) + pen_y_ext +
-                               (pen_y_ext >> 2) + (pen_y_ext >> 3) +
-                               (pen_y_ext >> 4) - (pen_y_ext >> 8) -
-                               (pen_y_ext >> 9) - (pen_y_ext >> 11);
-    wire [9:0] adc_channel1 = 10'd80 + adc_y_scaled[9:0]; // Y
-    wire [9:0] adc_channel2 = 10'd38 + adc_x_scaled[9:0]; // X
-    wire [7:0] pth_inputs = {4'hF, pen_down, 3'h7}; // PTH3 = pen-down input
+    // Touch ADC inputs are parked at the calibrated idle coordinates. This
+    // build uses the RP2040 Companion solely as a USB keyboard bridge.
+    wire [9:0] pen_x = 10'd0;
+    wire [9:0] pen_x_video = 10'd0;
+    wire [7:0] pen_y = 8'd0;
+    wire [7:0] pen_y_video = 8'd0;
+    wire pen_down = 1'b0;
+    wire pen_down_video = 1'b0;
+    wire [9:0] adc_channel1 = 10'd80;
+    wire [9:0] adc_channel2 = 10'd38;
+    wire [7:0] pth_inputs = {4'hF, 1'b0, 3'h7}; // pen-down input inactive
 
     jornada_ps2_keyboard u_keyboard_ps2 (
         .clk(clk_core),
@@ -406,7 +396,7 @@ module jornada_sh7709s_top #(
     );
 
     // ---------------------------------------------------------------------
-    // Companion mouse -> Jornada pen input
+    // Companion: HID keyboard only; all other targets are disabled
     // ---------------------------------------------------------------------
     assign spi_sys_din = 8'h00;
     assign spi_osd_din = 8'h00;
@@ -435,32 +425,7 @@ module jornada_sh7709s_top #(
     // request media or raise a host-side SDC interrupt through that link.
     assign mcu_spi_irq = 1'b1;
 
-    // This RP2040 Companion link is intentionally keyboard-only. Pointer
-    // and touch inputs remain inactive; they can be wired to separate hardware.
-    assign pen_x = 10'd0;
-    assign pen_y = 8'd0;
-    assign pen_down = 1'b0;
-
-    // Transfer the stable pen coordinate pair into the HDMI pixel domain.
-    // Delay the event one source clock so touch coordinates have updated.
-    reg pen_update_q;
-    always @(posedge clk_core or posedge reset) begin
-        if (reset) pen_update_q <= 1'b0;
-        else pen_update_q <= mouse_event;
-    end
-
-    jornada_pen_video_cdc u_pen_video_cdc (
-        .clk_source(clk_core),
-        .clk_video(clk_pixel),
-        .reset(reset),
-        .source_update(pen_update_q),
-        .source_x(pen_x),
-        .source_y(pen_y),
-        .source_down(pen_down),
-        .video_x(pen_x_video),
-        .video_y(pen_y_video),
-        .video_down(pen_down_video)
-    );
+    // No Companion mouse or block-storage path is connected in this build.
 
     // ---------------------------------------------------------------------
     // HDMI panel test image (OS display engine comes in a later milestone)
