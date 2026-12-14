@@ -26,7 +26,7 @@ The Jornada 620LX has a 128-entry, 4-way TLB and a 16 KiB, 4-way unified cache. 
 | LCD | 640×240, 256 colours | HDMI 640×480 test raster; Jornada-sized area is centred |
 | Video companion | HD64461 | Not yet implemented |
 | Touch | SH7709 ADC + GPIO/interrupt logic | RP2040 Companion mouse -> logical pen coordinates |
-| Boot ROM | OEM Windows CE 2.0 ROM | No CE ROM attached; current SoC top has a temporary NOP read stub |
+| Boot ROM | OEM Windows CE 2.0 ROM | Generated SH-3 BSC/SDRAM bring-up ROM; no CE image |
 
 **Memory is not yet equivalent.** The Tang Nano 20K has 8 MiB available in the existing reference design. The Jornada 620LX uses 16 MiB. A CE image for the original machine must not be assumed to work with half its physical RAM. The next software milestone must either use a custom CE 2.0 BSP configured for an 8 MiB physical map, or the board must gain additional RAM.
 
