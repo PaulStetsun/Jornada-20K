@@ -56,7 +56,7 @@ class MsBinParserTests(unittest.TestCase):
     def test_truncated_record_rejected(self):
         image = make_msbin([(0x1000, b"abcdef")], entry=0x1000)
         with self.assertRaisesRegex(ImageFormatError, "only"):
-            parse_msbin(image[:-3])
+            parse_msbin(image[:-15])
 
     def test_missing_execution_record_rejected(self):
         image = bytearray(make_msbin([(0x1000, b"abc")], entry=0x1000))
