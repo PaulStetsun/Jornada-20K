@@ -112,6 +112,27 @@ module tb_companion_spi_to_jornada;
     integer bit_index;
     integer timeout_count;
 
+    // Capture every one-cycle HID strobe independently of the stimulus
+    // tasks. The serial sender may finish a byte before the synchronous
+    // SPI-to-system-clock synchronizer emits its pulse; checking the live
+    // strobe only after send_spi_byte() can therefore miss a valid byte.
+    integer hid_capture_count = 0;
+    reg [7:0] hid_capture_data [0:15];
+    reg       hid_capture_start [0:15];
+    integer hid_checked_count = 0;
+
+    always @(posedge clk) begin
+        if (reset) begin
+            hid_capture_count <= 0;
+        end else if (hid_strobe) begin
+            if (hid_capture_count < 16) begin
+                hid_capture_data[hid_capture_count] <= spi_dout;
+                hid_capture_start[hid_capture_count] <= spi_start;
+            end
+            hid_capture_count <= hid_capture_count + 1;
+        end
+    end
+
 
     // Companion SPI is mode 1: FPGA samples host data on SCK falling edge.
     task send_spi_byte;
@@ -152,27 +173,25 @@ module tb_companion_spi_to_jornada;
     task expect_hid_byte;
         input expected_start;
         input [7:0] expected_data;
+        integer captured_index;
         begin
+            captured_index = hid_checked_count;
             timeout_count = 0;
-            while (timeout_count < 100) begin
+            while ((hid_capture_count <= captured_index) && (timeout_count < 100)) begin
                 @(posedge clk);
                 #1;
-                if (hid_strobe) begin
-                    if (spi_start !== expected_start)
-                        $fatal(1, "Companion start flag expected %b got %b", expected_start, spi_start);
-                    if (spi_dout !== expected_data)
-                        $fatal(1, "Companion HID byte expected %02h got %02h", expected_data, spi_dout);
-                    timeout_count = 100;
-                end else begin
-                    timeout_count = timeout_count + 1;
-                end
+                timeout_count = timeout_count + 1;
             end
-            if (!hid_strobe)
-                $fatal(1, "Timed out for HID byte %02h: target=%02h in_cnt=%0d raw=%02h ready=%b readyD=%b spi_cnt=%0d",
-                       expected_data, u_spi.spi_target, u_spi.spi_in_cnt,
-                       u_spi.spi_data_in, u_spi.spi_data_in_ready,
-                       u_spi.spi_data_in_readyD, u_spi.spi_cnt);
-            @(negedge clk);
+            if (hid_capture_count <= captured_index)
+                $fatal(1, "Timed out waiting for captured HID byte %02h (captured=%0d checked=%0d)",
+                       expected_data, hid_capture_count, hid_checked_count);
+            if (hid_capture_start[captured_index] !== expected_start)
+                $fatal(1, "Companion start flag expected %b got %b",
+                       expected_start, hid_capture_start[captured_index]);
+            if (hid_capture_data[captured_index] !== expected_data)
+                $fatal(1, "Companion HID byte expected %02h got %02h",
+                       expected_data, hid_capture_data[captured_index]);
+            hid_checked_count = hid_checked_count + 1;
         end
     endtask
 
