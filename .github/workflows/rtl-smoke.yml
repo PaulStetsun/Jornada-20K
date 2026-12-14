@@ -26,3 +26,15 @@ jobs:
             sim/tb_sh7709s_mmu.sv
       - name: Run SH7709S MMU/TLB test
         run: vvp mmu.vvp
+
+  hs3-cpu-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Verilator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator
+          verilator --version
+      - name: Run SH7709S CPU core regression
+        run: bash sim/hs3/run_sim.sh rtl/cpu/hs3/cpu_core sim/hs3/cpu_core_tb.sv
