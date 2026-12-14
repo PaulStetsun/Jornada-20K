@@ -2,7 +2,7 @@
 //
 // Hardware in this milestone:
 //   * Native HyperSquid3 SH7709S CPU + BSC
-//   * BSC native SDRAM signals wired to the Tang Nano 20K 32-bit SDRAM
+//   * BSC native SDRAM signals, with PLL-phase-shifted SDRAM clock, wired to the Tang Nano 20K
 //   * 640x480 HDMI test raster with a centred Jornada 640x240 panel area
 //   * RP2040 FPGA Companion mouse packet -> logical pen coordinates
 //
