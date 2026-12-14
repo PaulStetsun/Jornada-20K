@@ -134,14 +134,14 @@ module jornada_bringup_top (
         .D2(tmds_g[2]), .D3(tmds_g[3]), .D4(tmds_g[4]),
         .D5(tmds_g[5]), .D6(tmds_g[6]), .D7(tmds_g[7]),
         .D8(tmds_g[8]), .D9(tmds_g[9]),
-        .PCLK(clk_pixel), .FCLK(clk_5x), .RESET(core_reset)
+        .PCLK(clk_pixel), .FCLK(clk_5x), .RESET(serdes_reset)
     );
     OSER10 ser_r (
         .Q(tmds_serial[2]), .D0(tmds_r[0]), .D1(tmds_r[1]),
         .D2(tmds_r[2]), .D3(tmds_r[3]), .D4(tmds_r[4]),
         .D5(tmds_r[5]), .D6(tmds_r[6]), .D7(tmds_r[7]),
         .D8(tmds_r[8]), .D9(tmds_r[9]),
-        .PCLK(clk_pixel), .FCLK(clk_5x), .RESET(core_reset)
+        .PCLK(clk_pixel), .FCLK(clk_5x), .RESET(serdes_reset)
     );
     ELVDS_OBUF ob_clk (.I(clk_pixel), .O(tmds_clk_p), .OB(tmds_clk_n));
     ELVDS_OBUF ob_b (.I(tmds_serial[0]), .O(tmds_d_p[0]), .OB(tmds_d_n[0]));
