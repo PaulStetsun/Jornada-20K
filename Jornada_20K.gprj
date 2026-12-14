@@ -14,6 +14,8 @@
     <File path="rtl/cpu/hs3/cpu_core/cpu_bus_if.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/peri/peri_bus_if.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/peri/sh7709s_adc.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/sh7709s_companion_sdc.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/vendor/gowin_sp/gowin_sp_256x8.v" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/int_pipe_mem.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/cache_mem.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/agu.sv" type="file.verilog" enable="1"/>
