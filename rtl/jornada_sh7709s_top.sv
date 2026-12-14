@@ -46,8 +46,34 @@ module jornada_sh7709s_top #(
     output wire        O_sdram_clk,
     output wire [3:0]  O_sdram_dqm,
 
-    output wire [5:0]  LED
+    output wire [5:0]  LED,
+
+    // Board-level interfaces shared with the author's Next186 design.
+    // SD, UART and audio pins are parked safely until their guest-side
+    // controllers are integrated; Companion SPI and PS/2 remain active.
+    output wire        mmc_ncs,
+    output wire        spi_clk,
+    input  wire        spi_miso,
+    output wire        spi_mosi,
+    output wire [1:0]  spi_pup,
+    input  wire        usart_rx,
+    output wire        usart_tx,
+    output wire        sigma_l,
+    output wire        sigma_r
 );
+
+    // Keep the remaining Next186-compatible board interfaces in defined,
+    // electrically inactive states until their SH-3 guest drivers land.
+    // In particular, never select the SD card during FPGA reset/bring-up.
+    assign mmc_ncs = 1'b1;
+    assign spi_clk  = 1'b0;
+    assign spi_mosi = 1'b1;
+    assign spi_pup  = 2'b11;
+    assign usart_tx = 1'b1;
+    assign sigma_l  = 1'b0;
+    assign sigma_r  = 1'b0;
+    wire unused_usart_rx = usart_rx;
+    wire unused_spi_miso = spi_miso;
 
     // ---------------------------------------------------------------------
     // Clocks and power-on reset
