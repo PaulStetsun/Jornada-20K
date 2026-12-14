@@ -39,6 +39,16 @@ module exc_handler #(
                                                      //no in-flight D access (pipe-owned, 4.5.3)
     input   wire    [31:0]  i_PIPE_INT_NEXT_PC,      //oldest instruction the redirect discards
 
+    /* SH7709S MMU exception metadata - latched by the LBus MMU bridge at request accept,
+       held until the precise WB exception reaches this handler. */
+    input   wire            i_MMU_FAULT_PENDING,
+    input   wire    [11:0]  i_MMU_FAULT_EXPEVT,
+    input   wire    [31:0]  i_MMU_FAULT_VECTOR,
+    input   wire    [31:0]  i_MMU_FAULT_ADDR,
+    input   wire            i_MMU_FAULT_WRITE,
+    input   wire            i_MMU_FAULT_FETCH,
+    output  wire            o_MMU_FAULT_ACK,
+
     /* ALREADY-PRIORITIZED EXTERNAL INTERRUPTS - the INTC owns INTEVT2 (I bus, Appendix B
        p.741), so only the INTEVT code arrives; the acks below let it latch/clear. */
     input   wire            i_NMI_VALID,
@@ -169,6 +179,14 @@ logic           rte_accept;
 logic   [11:0]  general_code;
 logic   [31:0]  general_spc;
 logic   [31:0]  interrupt_spc;
+wire            mmu_fault_match;
+
+assign  mmu_fault_match = i_MMU_FAULT_PENDING &&
+                          i_PIPE_EXC_VALID &&
+                          (i_PIPE_EXC_ACCESS_ADDR == i_MMU_FAULT_ADDR) &&
+                          (i_PIPE_EXC_ACCESS_WRITE == i_MMU_FAULT_WRITE) &&
+                          ((i_PIPE_EXC_CAUSE == EXC_IFETCH) == i_MMU_FAULT_FETCH);
+assign  o_MMU_FAULT_ACK = mmu_fault_match;
 
 assign  sr_bl              = i_SR[28];
 assign  sr_imask           = i_SR[7:4];
@@ -203,6 +221,7 @@ always_comb begin
         default:       general_code = EV_ILLEGAL;
     endcase
     if(i_PIPE_TRAPA_VALID) general_code = EV_TRAPA;
+    if(mmu_fault_match) general_code = i_MMU_FAULT_EXPEVT;
 end
 
 always_comb begin
@@ -246,7 +265,7 @@ always_comb begin
     end
     else if(i_PIPE_EXC_VALID || i_PIPE_TRAPA_VALID) begin
         o_REDIRECT_VALID = 1'b1;
-        o_REDIRECT_PC    = i_VBR + VECTOR_GENERAL;
+        o_REDIRECT_PC    = i_VBR + (mmu_fault_match ? i_MMU_FAULT_VECTOR : VECTOR_GENERAL);
         o_EXC_ENTRY_VALID = 1'b1;
         o_EXC_ENTRY_SPC   = general_spc;
     end
