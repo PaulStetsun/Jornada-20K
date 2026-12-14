@@ -4,7 +4,7 @@ FPGA-native SH-3 handheld-computer project for the **Sipeed Tang Nano 20K**. The
 
 The goal is to run Windows CE natively on a custom SH-3 system. This is not a PC emulator or software CPU emulator: the CPU and selected SoC/peripheral logic execute as RTL in the FPGA.
 
-> **Current milestone: integrated SH-3 bring-up platform. Windows CE does not boot yet.** The top combines the HS3 SH-3 core, MMU bridge, native BSC, board SDRAM, HDMI test raster, Companion HID keyboard-to-matrix adapter, Companion mouse-to-ADC touch adapter, and direct PS/2 keyboard fallback. The generated bare-metal ROM configures and tests SDRAM. CI tests the RTL blocks and integrated board top; Gowin synthesis, place-and-route, timing closure and physical board operation still need to be checked.
+> **Current milestone: integrated SH-3 bring-up platform. Windows CE does not boot yet.** The top combines the HS3 SH-3 core, MMU bridge, native BSC, board SDRAM, HDMI test raster, a Companion HID keyboard-to-matrix adapter, a native onboard microSD SPI host, and direct PS/2 keyboard fallback. The Companion is keyboard-only; it is not used for storage or mouse input. The generated bare-metal ROM validates SDRAM, initializes the microSD card, and loads a validated MSBIN image from raw sectors. CI tests the RTL and software paths; Gowin synthesis, place-and-route, timing closure and physical board operation still need to be checked.
 
 ## Hardware target
 
@@ -15,8 +15,8 @@ The goal is to run Windows CE natively on a custom SH-3 system. This is not a PC
 | Display | 640×240 colour LCD | 640×480 HDMI test raster; logical 640×240 area centred |
 | RAM | 16 MiB | 8 MiB embedded 32-bit SDR SDRAM; reduced-memory custom target |
 | Keyboard | Scanned 8×16 matrix | Companion USB HID or direct PS/2 Set-2 translated to the matrix |
-| Pointer | SH7709 ADC touch panel | Companion USB HID mouse translated to ADC channels 1/2 and PTH3 |
-| Companion | HD64461 | Partial SH7709 peripheral models + Companion storage/input adapters |
+| Pointer | SH7709 ADC touch panel | Not connected in the current keyboard-and-SD bring-up build |
+| Companion | HD64461 | RP2040 FPGA Companion is used only as a USB HID keyboard bridge |
 
 The board's 8 MiB SDRAM is the selected design target, not a temporary reason to change CPU architecture. Early Windows CE Handheld PC configurations were announced with base memory as low as 2 MiB, but this does not guarantee that an arbitrary CE image fits. The actual target must be a custom Windows CE 2.x image and BSP/OAL configured for this FPGA memory map. An unmodified Jornada 620LX ROM (a 16 MiB device) must not be assumed to boot. See [the target profile](docs/WINDOWS_CE_TARGET.md).
 
@@ -45,7 +45,7 @@ The Jornada panel ratio is **8:3**, not 16:9. HDMI currently adds vertical space
 - The current image is a test pattern, not a Windows CE desktop or CPU-written framebuffer. The HD64461 LCD controller, framebuffer memory and video DMA/scanout are not implemented yet.
 
 ### Keyboard input
-Both keyboard sources close the Jornada's native 8×16 matrix. A USB HID keyboard connected to the RP2040 Companion sends make/release events over SPI; a separate direct PS/2 Set-2 keyboard can connect to the FPGA:
+Both keyboard sources close the Jornada's native 8×16 matrix. A USB HID keyboard connected to the RP2040 Companion sends make/release events over SPI; the Companion is not used for mouse or disk I/O. A separate direct PS/2 Set-2 keyboard can connect to the FPGA:
 
 | Direct PS/2 signal | Tang Nano 20K package pin |
 |---|---:|
@@ -56,22 +56,15 @@ The Companion path maps HID usages to matrix contacts in `jornada_companion_keyb
 
 The direct PS/2 lines are open-collector and use 3.3 V pull-ups. **Do not connect 5 V logic directly to FPGA pins.**
 
-### Mouse and touch input
-A USB HID mouse connected to the RP2040 Companion sends relative motion and button state over SPI. The FPGA maps the mouse into the Jornada touch panel:
-- logical pointer coordinates are bounded to 640×240;
-- SH7709 ADC channel 1 returns Y and channel 2 returns X through ADDRB/ADDRC;
-- ADCSR/ADCR and the 10-bit result registers are modelled in `sh7709s_adc.sv`;
-- SCPT axis selection is checked before sampling, and PTH3 reflects pen-down (left button).
+### Native microSD storage
+The onboard Tang Nano 20K microSD socket is the actual boot medium. The RP2040 Companion does not carry sectors and does not need to host a disk image.
 
-The HDMI cursor uses a toggle handshake to transfer a coherent coordinate snapshot into the pixel clock domain. This is an initial digital touch-panel model, not a complete analog ADC or HD64461 implementation. It is not a PC-style PS/2 mouse port: the Companion receives USB HID and the FPGA exposes the Jornada-native touch interface.
-
-### Companion sector storage
-- SH-3 P2 alias `0xA4000200..0xA400021F` exposes command/status, drive, 32-bit LBA, sector count and a data FIFO.
-- The 512-byte sector buffer is built from four Gowin 256×8 synchronous BSRAM banks; the BSC applies an extra wait cycle for its read path.
-- Companion SPI target 3 transports sector payloads between the RP2040 side and the FPGA. The block protocol has a standalone regression test.
-- The low-level freestanding SH-3 driver is in `software/ce_bsp/sh7709_sdc.c`; it implements one-sector read/write calls, bounded waits and drive selection. Multi-sector transfers are performed by looping over single-sector commands.
-- The FPGA controller accepts one sector per command at present; the `SECTOR_COUNT` register is retained for protocol compatibility but values greater than one are not yet processed as a burst.
-- The Companion firmware and CE block-device wrapper are still required for end-to-end CE storage. The onboard microSD socket pins are kept separate and parked safely; this is not a native SD-card electrical controller.
+- The physical SPI pins match the existing Next186 wiring: `mmc_ncs` pin 81, `spi_clk` pin 83, `spi_mosi` pin 82 and `spi_miso` pin 84. The pull-up controls `spi_pup[1:0]` remain high.
+- The SH-3 BSC exposes a byte-wide SPI host at P2 alias `0xA4000200..0xA400020F`: DATA at +0x00, chip-select at +0x04, STATUS at +0x08 and clock divider at +0x0C.
+- `rtl/cpu/hs3/peri/sh7709s_spi_sd.sv` performs the physical SPI byte transfers. It uses mode 0, MSB-first framing, a bounded BUSY state and an overrun flag.
+- `software/ce_bsp/sh7709_sdc.c` initializes SD v1/v2 and SDHC cards and implements single-sector CMD17 reads and CMD24 writes. The caller repeats the sector operation for multi-sector files.
+- The freestanding boot path reads LBA 0 for the `JCEBOOT1` manifest, then streams the MSBIN file from the following sectors. The raw card image is not a FAT file and must be written directly to the microSD as a disk image.
+- A CE-facing block-device/FAT driver is not implemented yet. The native host and bootloader sector reader do not by themselves provide Windows CE runtime storage support.
 
 ### Windows CE image preflight and packaging
 
@@ -84,13 +77,13 @@ python3 tools/pack_ce_boot_image.py NK.BIN CEBOOT.img \
   --ram-start 0xAC000000 --ram-size 0x7F0000
 ```
 
-The packer creates a raw image with a `JCEBOOT1` manifest at LBA 0 and the exact Windows CE `NK.BIN` byte stream from LBA 1. The SH-3 code can parse the manifest, fetch sectors through Companion SDC and stream the MSBIN records into the declared SDRAM window.
+The packer creates a raw image with a `JCEBOOT1` manifest at LBA 0 and the exact Windows CE `NK.BIN` byte stream from LBA 1. The SH-3 bootloader parses the manifest, reads sectors from the onboard microSD controller and streams the MSBIN records into the declared SDRAM window.
 
 The validator checks container structure and per-record checksums; it does not prove that the image contains a usable SH-3 CE kernel, ROMHDR/TOC, or matching BSP/OAL. The packer verifies that the image's load records fit the RAM window you supply. Only use the current Area-3 P2 alias (`0xAC000000`, 8 MiB) when the CE BSP is deliberately configured for that mapping.
 
-**The reset ROM now calls the C loader after SDRAM validation and jumps to the MSBIN entry point if all checks succeed.** The Companion must expose `CEBOOT.img` as drive A. A real Windows CE image/BSP has not yet been supplied or booted, and the FPGA/SDRAM hardware path still needs Gowin P&R and physical validation.
+**The reset ROM now calls the C loader after SDRAM validation and jumps to the MSBIN entry point if all checks succeed.** Write `CEBOOT.img` directly to the onboard microSD card using a raw-disk imaging tool; do not copy it as a file onto a formatted filesystem. A real Windows CE image/BSP has not yet been supplied or booted, and the FPGA/SDRAM/microSD hardware path still needs Gowin P&R and physical validation.
 
-### Companion mouse wiring
+### RP2040 Companion keyboard wiring
 
 | Signal | FPGA pin |
 |---|---:|
@@ -101,7 +94,7 @@ The validator checks container structure and per-record checksums; it does not p
 | SPI IRQ | 51 |
 | GND | GND |
 
-USB HID keyboard and mouse devices connect to the Companion MCU; the direct PS/2 pins are an optional keyboard fallback. There is no direct PS/2 mouse connector in this board top.
+Connect the RP2040 Companion to these pins and common GND. Use it for USB HID keyboard input only. Disk I/O uses the onboard microSD socket, not Companion SPI.
 
 ## Build in Gowin EDA
 
@@ -139,10 +132,10 @@ The Python check verifies project XML, device/part, required files, all HS3 sour
 The GitHub Actions workflow is `.github/workflows/rtl-smoke.yml`. The workflow runs on pushes and pull requests; check the repository Actions page for the latest result.
 
 Current automated checks include:
-- HDMI raster / Companion mouse smoke test.
-- Companion HID keyboard-to-matrix make/release test.
-- SH7709 ADC conversion, data format, SCPT axis selection and interrupt request test.
-- Companion SDC command/status, IRQ, LBA, 512-byte BSRAM stream and CPU/MCU data-path test.
+- Companion HID keyboard-to-matrix make/release integration test.
+- Native microSD SPI host byte framing, mode-0 timing, status and overrun RTL test.
+- Host-model SD card initialization (CMD0/CMD8/ACMD41/CMD58) and SDHC sector read/write protocol test.
+- MSBIN loader, CEBOOT manifest and packaging tests.
 - SH7709S MMU/TLB translation and protection test.
 - SDRAM pin translation and phase-clock tests.
 - PS/2 Set-2 receive, parity, make/break, multiple pressed keys, E0 extended-key handling, E1 Pause suppression, and matrix scanning.
@@ -158,14 +151,14 @@ These automated tests verify RTL components and elaboration. They do not establi
 2. Add an actual memory-backed boot path and a loader for user-supplied firmware.
 3. Build or obtain a valid Windows CE 2.x SH-3 image and implement its board-specific startup/OAL for the 8 MiB memory map, exception vectors, page tables, timers and interrupt routing.
 4. Implement the CE-facing display path: framebuffer storage, a minimal LCD/display controller and scanout. The present HDMI output is only a test raster.
-5. Finish and validate the Companion SDC firmware protocol and add the CE block-device driver; test sectors, errors, timeouts and media changes end to end.
+5. Finish the CE-facing block-device/FAT driver on top of the native microSD sector API; test sectors, errors, timeouts, card removal and write protection end to end.
 6. Add the remaining UART/audio/serial facilities required by the selected CE image. The Next186-compatible physical pins are reserved and currently held at safe idle levels.
 7. Run the complete Gowin flow, inspect resource/timing closure, then validate the bitstream and CE boot on physical hardware.
 
 ## References and provenance
 
 - [HyperSquid3 SH-3 core](https://github.com/ika-musume/HS3) — imported RTL and retained upstream license.
-- [MiSTle FPGA Companion](https://github.com/MiSTle-Dev/FPGA-Companion) — Companion MCU protocol.
+- [MiSTle FPGA Companion](https://github.com/MiSTle-Dev/FPGA-Companion) — RP2040 USB HID keyboard bridge; not used for disk storage.
 - [Linux Jornada 6xx keyboard driver](https://github.com/torvalds/linux/blob/master/drivers/input/keyboard/jornada680_kbd.c) — matrix/key-position reference.
 - [NetBSD hpcsh support status](https://wiki.netbsd.org/ports/hpcsh/hpcsh_support_status/) — platform reference.
 - [Tang Nano 20K SDRAM example](https://github.com/nand2mario/sdram-tang-nano-20k) — board memory wiring reference.
