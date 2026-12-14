@@ -1,8 +1,8 @@
-# Native target: HP Jornada 620LX
+# Reference hardware: HP Jornada 620LX
 
-## Selected platform
+## Reference platform
 
-The project targets the **HP Jornada 620LX**, based on the Hitachi SH7709 / SH-3. It is a more suitable hardware reference for this RTL than the StrongARM Jornada 720.
+The HP Jornada 620LX is the current **hardware and driver reference**, not a strict clone requirement. The selected project target is a custom compact SH-3 handheld with an 8 MiB board memory map. The 620LX is useful because it shares the SH7709 / SH-3 family with the existing RTL and provides public register/driver references. A StrongARM Jornada 720 would require a different CPU architecture.
 
 - SH-3 / SH7709 at 75 MHz.
 - 640×240 colour LCD, 256 colours.
@@ -105,7 +105,7 @@ The current RTL is a platform bring-up stage, not a Windows CE bootable image. R
 3. Implement the HD64461 system, LCDC, GPIO, interrupt, timer, UART, audio and PC Card registers needed by the 620LX platform.
 4. Implement framebuffer memory, CPU-visible LCD registers and video DMA/scanout at 640×240, then route the guest framebuffer to HDMI.
 5. Test the Companion keyboard matrix and mouse-to-ADC/PTH3 path with a real CE touch/keyboard driver. The ADC model currently covers only the single-channel touch sequence.
-6. Obtain a user-supplied 620LX ROM or build a Windows CE 2.0 BSP/OAL for this 8 MiB physical memory map. Match reset, memory, interrupts and peripheral expectations.
+6. Build or obtain a lawful SH-3 Windows CE 2.x image and BSP/OAL for this custom 8 MiB memory map. A 620LX OEM ROM may be used only as a later compatibility experiment; its original 16 MiB assumptions and HD64461 dependencies must be addressed.
 
 The current area-0 boot ROM configures BSC/refresh/SDRAM mode, checks selected SDRAM addresses and parks at PASS/FAIL. It is a memory bring-up program, **not a Windows CE boot image**.
 
