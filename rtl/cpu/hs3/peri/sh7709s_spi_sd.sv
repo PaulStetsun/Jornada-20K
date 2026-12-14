@@ -52,7 +52,7 @@ module sh7709s_spi_sd (
             rx_data        <= 8'hFF;
             tx_shift       <= 8'hFF;
             rx_shift       <= 8'h00;
-            divider        <= 8'd63; // safe ~500 kHz at 64.8 MHz
+            divider        <= 8'd95; // 337.5 kHz at 64.8 MHz: below the 400 kHz init limit
             divider_count  <= 8'd0;
             bit_count      <= 3'd0;
             phase_high     <= 1'b0;
