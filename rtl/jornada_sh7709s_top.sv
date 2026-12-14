@@ -130,11 +130,28 @@ module jornada_sh7709s_top #(
     wire bsc_a_pu, bsc_d_pu, bsc_irqout_n;
     wire bsc_ckio_pcen, bsc_ckio_ncen;
 
-    // Temporary read-only ROM response for the reset vector / area-0 fetch.
-    // SH-3 NOP is 0x0009. Both halfwords are NOP so byte-lane endianness does
-    // not affect this clock-and-bus smoke-test image.
+    // The area-0 FPGA ROM executes the SH-3 BSC/SDRAM bring-up program.
+    // The program configures SDRAM, writes/reads boundary locations and then
+    // parks at one of two fixed status loops (PASS 0x7F0 / FAIL 0x7F8).
     wire bootrom_read = !bsc_cs0_n && !bsc_rd_n && !bsc_d_oe;
-    assign bsc_d_i = bootrom_read ? 32'h0009_0009 : sdram_d_i;
+    wire [31:0] bootrom_data;
+    jornada_boot_rom u_boot_rom (
+        .address(bsc_a),
+        .data(bootrom_data)
+    );
+    assign bsc_d_i = bootrom_read ? bootrom_data : sdram_d_i;
+
+    reg boot_pass_seen = 1'b0;
+    reg boot_fail_seen = 1'b0;
+    always @(posedge clk_core) begin
+        if (reset) begin
+            boot_pass_seen <= 1'b0;
+            boot_fail_seen <= 1'b0;
+        end else if (bootrom_read) begin
+            if (bsc_a[10:2] == 9'h1FC) boot_pass_seen <= 1'b1;
+            if (bsc_a[10:2] == 9'h1FE) boot_fail_seen <= 1'b1;
+        end
+    end
 
     // Sample BSC CKIO one quarter of its period later using the PLL's
     // 180-degree phase output. This gives the SiP SDRAM a real setup window.
@@ -465,8 +482,9 @@ module jornada_sh7709s_top #(
     end
 
     // Tang Nano 20K LEDs are active-low.
-    assign LED[0] = ~heartbeat[22];
-    assign LED[1] = sys_pll_lock;
+    // Active-low board LEDs: PASS and FAIL are sticky until reset.
+    assign LED[0] = ~boot_pass_seen;
+    assign LED[1] = ~boot_fail_seen;
     assign LED[2] = bsc_cs3_n;
     assign LED[3] = bsc_ras3l_n;
     assign LED[4] = ~(spi_activity | keyboard_activity | keyboard_frame_error);
