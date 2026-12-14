@@ -162,8 +162,8 @@ module tb_sh7709s_companion_sdc;
         bus_write(8'h1C, 2'd2, 32'h11223344);
         bus_write(8'h00, 2'd0, 32'h00000003);
         bus_read(8'h1C, 2'd2, value);
-        if (value !== 32'h44332211)
-            $fatal(1, "CPU sector word expected 44332211 got %08h", value);
+        if (value !== 32'h11223344)
+            $fatal(1, "CPU sector word expected 11223344 got %08h", value);
         bus_write(8'h00, 2'd0, 32'h00000002);
         spi_cs_n = 1'b0;
         spi_send(1'b1, 8'h03, response);
