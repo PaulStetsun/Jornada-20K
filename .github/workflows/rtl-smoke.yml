@@ -26,6 +26,13 @@ jobs:
             sim/tb_sh7709s_mmu.sv
       - name: Run SH7709S MMU/TLB test
         run: vvp mmu.vvp
+      - name: Compile SDRAM pin mapping test
+        run: |
+          iverilog -g2012 -s tb_jornada_sdram_pins -o sdram_pins.vvp \
+            rtl/memory/jornada_sh7709s_sdram_pins.v \
+            sim/tb_jornada_sdram_pins.sv
+      - name: Run SDRAM pin mapping test
+        run: vvp sdram_pins.vvp
 
   hs3-cpu-core:
     runs-on: ubuntu-latest
