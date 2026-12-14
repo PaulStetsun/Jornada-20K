@@ -163,7 +163,10 @@ module tb_companion_spi_to_jornada;
                 end
             end
             if (!hid_strobe)
-                $fatal(1, "Timed out waiting for Companion HID byte %02h", expected_data);
+                $fatal(1, "Timed out for HID byte %02h: target=%02h in_cnt=%0d raw=%02h ready=%b readyD=%b spi_cnt=%0d",
+                       expected_data, u_spi.spi_target, u_spi.spi_in_cnt,
+                       u_spi.spi_data_in, u_spi.spi_data_in_ready,
+                       u_spi.spi_data_in_readyD, u_spi.spi_cnt);
             @(negedge clk);
         end
     endtask
