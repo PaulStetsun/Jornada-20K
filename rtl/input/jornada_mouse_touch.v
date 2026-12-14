@@ -11,8 +11,12 @@ module jornada_mouse_touch (
     output reg [7:0] pen_y,
     output wire pen_down
 );
-    wire signed [11:0] next_x = $signed({2'b00, pen_x}) + dx;
-    wire signed [10:0] next_y = $signed({3'b000, pen_y}) + dy;
+    wire signed [11:0] current_x = $signed({2'b00, pen_x});
+    wire signed [10:0] current_y = $signed({3'b000, pen_y});
+    wire signed [11:0] dx_ext = {{3{dx[8]}}, dx};
+    wire signed [10:0] dy_ext = {{2{dy[8]}}, dy};
+    wire signed [11:0] next_x = current_x + dx_ext;
+    wire signed [10:0] next_y = current_y + dy_ext;
     assign pen_down = buttons[0];
 
     always @(posedge clk) begin
