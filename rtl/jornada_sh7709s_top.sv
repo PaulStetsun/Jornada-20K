@@ -226,12 +226,17 @@ module jornada_sh7709s_top #(
     wire pen_down, pen_down_video;
     wire [10:0] pen_x_ext = {1'b0, pen_x};
     wire [10:0] pen_y_ext = {3'b000, pen_y};
+    // HP 6xx touch calibration: X=38..950, Y=80..900.
+    // Shift/add ratios approximate the exact panel endpoint mapping without
+    // a run-time divider in the FPGA datapath.
     wire [10:0] adc_x_scaled = pen_x_ext + (pen_x_ext >> 2) +
                                (pen_x_ext >> 3) + (pen_x_ext >> 5) +
-                               (pen_x_ext >> 6);
+                               (pen_x_ext >> 6) + (pen_x_ext >> 8) +
+                               (pen_x_ext >> 10) + (pen_x_ext >> 11);
     wire [10:0] adc_y_scaled = (pen_y_ext << 1) + pen_y_ext +
                                (pen_y_ext >> 2) + (pen_y_ext >> 3) +
-                               (pen_y_ext >> 4);
+                               (pen_y_ext >> 4) - (pen_y_ext >> 8) -
+                               (pen_y_ext >> 9) - (pen_y_ext >> 11);
     wire [9:0] adc_channel1 = 10'd80 + adc_y_scaled[9:0]; // Y
     wire [9:0] adc_channel2 = 10'd38 + adc_x_scaled[9:0]; // X
     wire [7:0] pth_inputs = {4'hF, pen_down, 3'h7}; // PTH3 = pen-down input
