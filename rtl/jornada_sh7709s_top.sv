@@ -49,8 +49,8 @@ module jornada_sh7709s_top #(
     output wire [5:0]  LED,
 
     // Board-level interfaces shared with the author's Next186 design.
-    // SD, UART and audio pins are parked safely until their guest-side
-    // controllers are integrated; Companion SPI and PS/2 remain active.
+    // The onboard microSD socket is the native boot/storage path. The RP2040
+    // Companion interface is retained only for HID keyboard input.
     output wire        mmc_ncs,
     output wire        spi_clk,
     input  wire        spi_miso,
@@ -62,18 +62,12 @@ module jornada_sh7709s_top #(
     output wire        sigma_r
 );
 
-    // Keep the remaining Next186-compatible board interfaces in defined,
-    // electrically inactive states until their SH-3 guest drivers land.
-    // In particular, never select the SD card during FPGA reset/bring-up.
-    assign mmc_ncs = 1'b1;
-    assign spi_clk  = 1'b0;
-    assign spi_mosi = 1'b1;
+    // Safe idle levels for ports not yet backed by a guest-visible driver.
     assign spi_pup  = 2'b11;
     assign usart_tx = 1'b1;
     assign sigma_l  = 1'b0;
     assign sigma_r  = 1'b0;
     wire unused_usart_rx = usart_rx;
-    wire unused_spi_miso = spi_miso;
 
     // ---------------------------------------------------------------------
     // Clocks and power-on reset
@@ -137,6 +131,13 @@ module jornada_sh7709s_top #(
             rtc_div <= rtc_div + 1'b1;
         end
     end
+
+    // Native microSD pins. The SH-3 BSC exposes a memory-mapped SPI host
+    // at 0xA4000200; no block-storage traffic is routed through Companion.
+    wire sd_cs_n, sd_sck, sd_mosi;
+    assign mmc_ncs = sd_cs_n;
+    assign spi_clk = sd_sck;
+    assign spi_mosi = sd_mosi;
 
     // ---------------------------------------------------------------------
     // SH7709S external bus and native SDRAM connection
@@ -319,12 +320,10 @@ module jornada_sh7709s_top #(
         .i_EXTAL2(rtc_clk),
         .i_ADC_CHANNEL1(adc_channel1),
         .i_ADC_CHANNEL2(adc_channel2),
-        .i_COMPANION_SDC_CSN(mcu_spi_csn),
-        .i_COMPANION_SDC_STROBE(spi_sdc_strobe),
-        .i_COMPANION_SDC_START(spi_start),
-        .i_COMPANION_SDC_DATA(spi_dout),
-        .o_COMPANION_SDC_DATA(spi_sdc_din),
-        .o_COMPANION_SDC_IRQ_N(sdc_irq_n),
+        .o_SD_CS_N(sd_cs_n),
+        .o_SD_SCK(sd_sck),
+        .o_SD_MOSI(sd_mosi),
+        .i_SD_MISO(spi_miso),
 
         .o_A(bsc_a),
         .o_D_O(bsc_d_o),
@@ -432,34 +431,15 @@ module jornada_sh7709s_top #(
         .mcu_dout(spi_dout),
         .spi_activity(spi_activity)
     );
-    assign mcu_spi_irq = sdc_irq_n;
+    // Companion sends HID keyboard events to the FPGA; this core does not
+    // request media or raise a host-side SDC interrupt through that link.
+    assign mcu_spi_irq = 1'b1;
 
-    wire mouse_event;
-    wire [2:0] mouse_buttons;
-    wire signed [8:0] mouse_dx, mouse_dy;
-    jornada_companion_mouse u_mouse_packet (
-        .clk(clk_core),
-        .reset(reset),
-        .data_strobe(spi_hid_strobe),
-        .data_start(spi_start),
-        .data_in(spi_dout),
-        .event_strobe(mouse_event),
-        .buttons(mouse_buttons),
-        .dx(mouse_dx),
-        .dy(mouse_dy)
-    );
-
-    jornada_mouse_touch u_touch (
-        .clk(clk_core),
-        .reset(reset),
-        .event_strobe(mouse_event),
-        .buttons(mouse_buttons),
-        .dx(mouse_dx),
-        .dy(mouse_dy),
-        .pen_x(pen_x),
-        .pen_y(pen_y),
-        .pen_down(pen_down)
-    );
+    // This RP2040 Companion link is intentionally keyboard-only. Pointer
+    // and touch inputs remain inactive; they can be wired to separate hardware.
+    assign pen_x = 10'd0;
+    assign pen_y = 8'd0;
+    assign pen_down = 1'b0;
 
     // Transfer the stable pen coordinate pair into the HDMI pixel domain.
     // Delay the event one source clock so touch coordinates have updated.
