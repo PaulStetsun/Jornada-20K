@@ -1,164 +1,136 @@
 # Jornada-20K
 
-An experimental FPGA-native handheld-computer platform for the **Sipeed Tang Nano 20K**, using the **HP Jornada 620LX / SH7709** as the hardware reference.
+FPGA-native SH-3 handheld-computer experiment for the **Sipeed Tang Nano 20K**. The hardware reference is the **HP Jornada 620LX / Hitachi SH7709**. The name is a project label: this is not a complete Jornada clone yet.
 
-The long-term goal is to run Windows CE on a recreated Jornada-class SoC implemented in RTL. This repository is not a PC emulator running on a soft CPU: the SH-3-compatible CPU, bus fabric and peripherals are intended to execute directly in the FPGA.
+The goal is to run Windows CE natively on a recreated SH-3 platform. This is not a PC emulator or a software CPU emulator. The CPU and selected SoC peripherals execute as RTL in the FPGA.
 
-The 620LX's native 640×240 screen is **8:3**, not 16:9. This target was selected for SH7709/CE platform compatibility. HDMI output scaling can change the presentation, but a native 16:9 guest display mode would require a different display driver/BSP and must not distort the original 640×240 mode.
+> **Current milestone: SH-3 hardware bring-up. Windows CE does not boot yet.** The integrated top contains the HS3 SH-3 core, the MMU bridge, the native BSC, the on-board SDRAM interface, HDMI test video, a PS/2 keyboard-to-matrix bridge, and Companion mouse input. A generated bare-metal ROM configures the BSC/SDRAM and runs selected memory tests. CI simulation and lint currently pass. Gowin synthesis, place-and-route, timing closure, and physical board operation have not yet been verified in this development session.
 
-> **Current state:** the SH7709-family CPU core, MMU path, HDMI test raster, Companion mouse input, PS/2 keyboard-to-matrix bridge and a generated SH-3 bring-up ROM are in the repository. The ROM configures the BSC/SDRAM and tests selected memory boundaries, then parks at a PASS or FAIL loop. It does **not** boot Windows CE, and the SDRAM path has not yet been proven by read/write testing on the physical board.
+## Hardware target
 
-## Target platform
-
-The selected reference is the **HP Jornada 620LX**, not the Jornada 720.
-
-| Item | Jornada 620LX reference | Tang Nano 20K project |
+| Item | HP Jornada 620LX reference | Tang Nano 20K implementation |
 |---|---|---|
-| CPU | Hitachi SH7709 / SH-3, 75 MHz | HyperSquid3 SH-3 RTL core, presently driven from the project's 64.8 MHz PLL output |
-| OS generation | Windows CE 2.0 / Handheld PC | No CE image booted yet |
-| Display | 640×240 colour LCD, 256 colours | 640×480 HDMI test raster with a centred 640×240 logical area |
-| RAM | 16 MiB | 8 MiB on-board 32-bit SiP SDRAM |
-| Companion I/O | HD64461 and board-specific peripherals | HD64461 not implemented yet |
-| Keyboard | 8×16 scanned matrix on SH7709 PFC | PS/2 Set-2 input translated to the 620LX matrix |
-| Pointer | Original platform touch input | USB mouse via FPGA Companion, currently converted to logical pen coordinates for the test image |
+| CPU | Hitachi SH7709 / SH-3, 75 MHz | HyperSquid3 SH-3 RTL, 64.8 MHz project clock |
+| OS | Windows CE 2.0 / Handheld PC | Not booted yet |
+| Display | 640×240 colour LCD | 640×480 HDMI test raster; logical 640×240 area centred |
+| RAM | 16 MiB | 8 MiB embedded 32-bit SDR SDRAM |
+| Keyboard | Scanned 8×16 matrix | PS/2 Set-2 receiver translated to that matrix |
+| Pointer | Platform touch input | USB mouse through RP2040 FPGA Companion; test-image pointer only |
+| Companion | HD64461 | Not implemented yet |
 
-The memory sizes are **not equivalent**: the original 620LX has 16 MiB, while the Tang Nano 20K has 8 MiB. A stock Jornada ROM must not be assumed to work with this smaller physical memory. A realistic CE target will need a custom Windows CE BSP/OAL configured for the available map, or additional RAM hardware.
+The 8 MiB board RAM is half the reference 620LX memory. The project will need a Windows CE BSP/OAL configured for the reduced physical map, additional RAM hardware, or a different software target. An unmodified 620LX ROM must not be assumed to boot.
 
-More details and the known platform map are in [docs/PLATFORM_620LX.md](docs/PLATFORM_620LX.md). The PS/2 matrix design is described in [docs/INPUT_620LX.md](docs/INPUT_620LX.md), and the first physical build/test procedure is in [docs/HARDWARE_BRINGUP.md](docs/HARDWARE_BRINGUP.md).
+The Jornada panel ratio is **8:3**, not 16:9. HDMI currently adds vertical space around the 640×240 logical region; it does not change the guest resolution or implement a CE display driver.
 
-## Current RTL
+## What is implemented
 
-### CPU and SoC
+### SH-3 CPU and MMU
+- HyperSquid3 SH-3 RTL is included under `rtl/cpu/hs3/`, with its upstream BSD license retained.
+- The SH7709S-compatible MMU/TLB path is connected through the CPU's LBus bridge and enabled in the board top.
+- CPU regression runs in CI. The MMU translation/protection module has a separate simulation test.
+- This does not prove complete SH7709 silicon compatibility or execution of the Jornada firmware.
 
-The project contains the imported HyperSquid3 SH-3 CPU/SoC RTL under `rtl/cpu/hs3/`, with its upstream BSD license retained. The 128-entry, 4-way SH-3 MMU/TLB model is connected in the CPU memory path and enabled by the Jornada top. MMU support is not a substitute for complete SH7709 silicon compatibility: the core and peripheral subset still need platform-specific validation.
+### BSC and SDRAM
+- The native SH7709S BSC drives the Tang Nano 20K embedded 64-Mbit × 32 SDRAM through `rtl/memory/`.
+- The selected map is the lower SDRAM area, with the project's BSC AMX/width settings documented in `docs/PLATFORM_620LX.md`.
+- The SDRAM clock is phase shifted relative to CKIO using the PLL phase output.
+- The generated SH-3 boot ROM configures BSC/refresh/SDRAM mode, writes and reads selected row/bank/top-of-memory signatures, and checks byte/halfword lanes.
+- The boot-ROM content, SDRAM pin translation, and phase-clock adapter have standalone CI tests. These tests do **not** substitute for a physical SDRAM read/write/refresh test.
 
-The SoC includes the SH7709-family bus controller (BSC), interrupt controller, timers, RTC, I/O ports and DMA-related logic from the selected core source. The Jornada top now supplies a small FPGA-internal area-0 boot ROM. It is a hardware bring-up program, not an OEM CE ROM or a complete platform firmware image.
+**DQM polarity note:** the SH7709 BSC output named `WE_n[3:0]` is dual-purpose. During ordinary asynchronous bus cycles it represents active-low write strobes; during SDRAM cycles it carries the active-high DQM mask. The SDRAM adapter forwards the SDRAM-cycle value directly to `O_sdram_dqm`; do not add an inverter.
 
-### SDRAM
+### Video and mouse
+- HDMI test raster: 640×480 at approximately 60 Hz (25.2 MHz pixel clock).
+- The Jornada-shaped 640×240 area is centred in the raster.
+- RP2040/Pico-compatible MiSTle FPGA Companion SPI input receives HID mouse packets and moves a test-image pointer.
+- The video path is not yet a CPU-written framebuffer and does not implement the HD64461 LCD controller or DMA.
 
-The Tang Nano 20K's internal memory is a 64-Mbit, 32-bit SDR SDRAM (8 MiB). The project connects the SH7709 BSC SDRAM pins to Gowin's on-board SDRAM ports through `rtl/memory/jornada_sh7709s_sdram_pins.v`.
+### Keyboard — direct PS/2
+A PS/2 keyboard connects directly to the FPGA:
 
-The current pin adapter is written for the selected BSC configuration:
-- Area 3 selected as SDRAM.
-- 32-bit SDRAM data bus.
-- SDRAM CLK is generated by sampling SH7709 CKIO on the PLL's 180-degree phase output. This delays the memory clock by about 7.716 ns (one quarter of a CKIO period) relative to the BSC address/command update edge, avoiding a zero-setup-time connection.
-- AMX = `0111`, matching the 2K-row × 256-column × 4-bank × 32-bit geometry.
-- BSC multiplexed address pins A[12:2] feed SDRAM A[10:0].
-- Physical BSC A[14:13] feed SDRAM BA[1:0] for bank-addressed commands; MRS, auto-refresh and precharge-all use BA=00.
-
-The pin translation has a standalone simulation test. That test proves the adapter's command/address wiring logic only. **It does not prove that the BSC has been configured, that the SDRAM has been initialized, or that physical memory reads and writes work on the board.** The boot ROM contains a candidate BSC setup (BCR1=0x0008, BCR2=0x3FF0, WCR1=0x3FF3, WCR2=0xFFDF, MCR=0x563C) and performs selected read/write checks at row, bank and top-of-memory boundaries. This program and its assembled words are verified in CI, but this is not proof that the physical SDRAM works on the board. The first hardware test should check that the PASS LED lights; FAIL means the CPU reached the memory test and readback differed.
-
-### Display and pointer
-
-The current HDMI path renders a test raster at 640×480 with the Jornada-shaped 640×240 logical area. It is not yet an HD64461 LCD-controller implementation and does not scan out a framebuffer written by the CPU.
-
-The RP2040/Pico-compatible MiSTle FPGA Companion SPI interface receives HID packets. The mouse parser and touch-coordinate adapter move a logical pointer in the test image. The original HD64461/ADC touch path is not implemented.
-
-### Keyboard — PS/2
-
-A standard PS/2 keyboard connects directly to the Tang Nano 20K:
-- **Pin 27:** PS/2 clock.
-- **Pin 28:** PS/2 data.
-
-The FPGA receives PS/2 Set-2 frames and translates supported make/break codes into the Jornada 620LX's scanned 8×16 matrix. When the SH7709 scans a matrix column through PD/PE, the bridge presents the corresponding active-low row bits on PTC/PTF, matching the expected PFC read path.
-
-The current bridge is receive-only. It does not yet send host commands (for example, keyboard LED control or an explicit scan-set selection command). It assumes the keyboard is already transmitting Set 2. Common alphanumeric keys, modifiers, function keys and keypad keys are mapped; extended E0 keys and some special keys are not mapped yet. See [docs/INPUT_620LX.md](docs/INPUT_620LX.md) for the matrix and wiring details.
-
-The PS/2 electrical interface is open-collector. Use the board's 3.3 V pull-ups as constrained; do not apply 5 V logic directly to FPGA pins.
-
-### Mouse — FPGA Companion
-
-The mouse remains connected through the external FPGA Companion MCU (such as a Raspberry Pi Pico/RP2040). The SPI pin assignment is:
-
-| Signal | Tang Nano 20K FPGA pin |
+| Signal | Tang Nano 20K package pin |
 |---|---:|
-| `mcu_spi_csn` | 56 |
-| `mcu_spi_sck` | 54 |
-| `mcu_spi_mosi` | 41 |
-| `mcu_spi_miso` | 42 |
-| `mcu_spi_irq` | 51 |
+| PS/2 Clock | 27 |
+| PS/2 Data | 28 |
+
+The bridge receives Set-2 frames (start, 8 data bits, odd parity, stop), maintains pressed-key state, and presents active-low row inputs when the SH7709 PFC selects a matrix column. The receiver is intentionally read-only; it does not set keyboard LEDs or request a scan-code set. The keyboard is expected to transmit Set 2. Common alphanumeric, modifier, function and keypad keys are mapped; unmapped extended E0 keys are ignored.
+
+The PS/2 interface is open-collector and uses 3.3 V pull-ups. **Do not connect 5 V logic directly to FPGA pins.** See `docs/INPUT_620LX.md`.
+
+### Companion mouse wiring
+
+| Signal | FPGA pin |
+|---|---:|
+| SPI CSn | 56 |
+| SPI SCK | 54 |
+| SPI MOSI | 41 |
+| SPI MISO | 42 |
+| SPI IRQ | 51 |
 | GND | GND |
 
-The corresponding firmware and wiring information are maintained by [MiSTle-Dev/FPGA-Companion](https://github.com/MiSTle-Dev/FPGA-Companion).
+Mouse input is separate from the PS/2 keyboard port.
 
-## Build
+## Build in Gowin EDA
 
-The Gowin project is `Jornada_20K.gprj`. It selects `jornada_sh7709s_top` as the top module through `build.tcl`.
+Project: `Jornada_20K.gprj`  
+Board top: `jornada_sh7709s_top`  
+Device: `GW2AR-LV18QN88C8/I7`
 
-The SH-3 boot ROM is generated from `bootrom/jornada_boot.S` by `tools/build_bootrom.sh` and checked into the repository by the main-branch CI workflow after its content test passes. It performs a two-pass address-alias test across selected row/bank boundaries, followed by byte- and halfword-lane tests. To rebuild it locally, install the SH4 GNU binutils package and run `tools/build_bootrom.sh`.
+### GUI
 
-The project includes a scripted full Gowin flow. From the repository root, run:
+1. Open `Jornada_20K.gprj` in Gowin EDA.
+2. In the hierarchy, select `jornada_sh7709s_top` and choose **Set as Top Module** if Gowin did not select it automatically.
+3. Confirm the device shown above and that all RTL, CST and SDC files are enabled.
+4. Run **Synthesize**, then **Place & Route**, then **Generate Bitstream**.
+5. Inspect the synthesis, I/O, PLL, timing and P&R reports. Do not program the board if the flow reports errors or timing failures.
+
+The legacy `jornada_bringup_top.v` source is retained for reference but is deliberately **not** included in the Gowin project, so it cannot be selected as a competing top.
+
+### Command line
+
+From the repository root:
 
 ```sh
 python3 tools/check_gowin_project.py
 gw_sh build.tcl
 ```
 
-On Windows the shell executable may be named `gw_sh.exe`. The script opens `Jornada_20K.gprj`, selects `jornada_sh7709s_top`, sets the GW2AR-18C device flow and invokes `run all` (synthesis, place-and-route and bitstream generation).
+On Windows the shell may be named `gw_sh.exe`. `build.tcl` selects `jornada_sh7709s_top` and invokes Gowin's complete `run all` flow.
 
-The GUI route is also supported: open `Jornada_20K.gprj`, confirm `jornada_sh7709s_top` is the top module and the device is `GW2AR-18C / GW2AR-LV18QN88C8/I7`, then run the complete Gowin flow.
-
-**Important:** the project has not yet been built with Gowin EDA in this development session. CI proves RTL simulation/lint and project-file consistency, not vendor synthesis, timing closure or a working physical bitstream. Review Gowin's synthesis/PNR logs and timing report before programming the board.
-
-A successful Verilator lint is not the same as a Gowin synthesis, timing-closure result or a working physical bitstream.
+The Python check verifies project XML, device/part, required files, all HS3 source files, top selection in the TCL script, and that the CST pin names exist as top-level ports. It is only a static preflight check; it does not synthesize the design.
 
 ## Simulation and CI
 
-The GitHub Actions workflow `.github/workflows/rtl-smoke.yml` contains the following checks:
+The GitHub Actions workflow is `.github/workflows/rtl-smoke.yml`. The latest recorded run at the time of this README update completed successfully with all three jobs passing.
 
-| Check | What it exercises |
-|---|---|
-| Video/mouse smoke test | Raster timing and Companion mouse-to-touch logic |
-| SH7709 MMU/TLB test | Translation, page sizes, ASID, direct segments and access protection |
-| SDRAM pin-map test | BSC address/control/DQ pin adapter and SDRAM command bank selection |
-| PS/2 keyboard test | Set-2 receive, parity, make/break and matrix scan responses |
-| Boot ROM test | SH-3 instruction words, BSC literal and PASS/FAIL marker addresses |
-| SH-3 CPU regression | Upstream HyperSquid3 CPU testbench |
-| Board-top lint | SystemVerilog elaboration/lint of the integrated Jornada top |
+Current automated checks include:
+- HDMI raster / Companion mouse smoke test.
+- SH7709S MMU/TLB translation and protection test.
+- SDRAM pin translation and phase-clock tests.
+- PS/2 Set-2 receive, parity, make/break, multiple pressed keys, E0 extended-key handling, E1 Pause suppression, and matrix scanning.
+- Boot ROM assembly/content test.
+- HyperSquid3 CPU-core regression.
+- Gowin project manifest preflight and integrated board-top Verilator lint.
 
-Standalone Icarus Verilog tests can be run from the repository root:
+These automated tests verify RTL components and elaboration. They do not establish Gowin synthesis success, timing closure, correct electrical operation, or Windows CE compatibility.
 
-```sh
-iverilog -g2012 -s tb_jornada_smoke -o smoke.vvp \
-  rtl/video/jornada_vga_timing.v \
-  rtl/input/jornada_companion_mouse.v \
-  rtl/input/jornada_mouse_touch.v \
-  sim/tb_jornada_smoke.v
-vvp smoke.vvp
+## Work still required for Windows CE
 
-iverilog -g2012 -s tb_sh7709s_mmu -o mmu.vvp \
-  rtl/cpu/sh7709s_mmu.sv sim/tb_sh7709s_mmu.sv
-vvp mmu.vvp
+1. Validate SDRAM initialization, timing, byte lanes and refresh on the physical board; add a longer retention/address test.
+2. Add an actual memory-backed boot path and a loader for user-supplied firmware.
+3. Implement the **HD64461** companion controller blocks required by the 620LX, especially system registers, interrupt routing, timers, UART and LCD controller.
+4. Implement framebuffer storage, CPU-visible LCD registers and video DMA/scanout. The present HDMI output is only a test raster.
+5. Add native touch/ADC and the remaining 620LX interrupt/peripheral paths. The Companion mouse currently drives only the test pointer.
+6. Obtain a lawful 620LX ROM image or build a compatible Windows CE 2.0 BSP/OAL with the 8 MiB memory map; match reset, memory, interrupts, LCD and peripheral expectations.
+7. Run the complete Gowin flow, inspect timing closure, then validate the bitstream on the physical board.
 
-iverilog -g2012 -s tb_jornada_sdram_pins -o sdram_pins.vvp \
-  rtl/memory/jornada_sh7709s_sdram_pins.v sim/tb_jornada_sdram_pins.sv
-vvp sdram_pins.vvp
+## References and provenance
 
-iverilog -g2012 -s tb_jornada_ps2_keyboard -o ps2_keyboard.vvp \
-  rtl/input/jornada_ps2_keyboard.v sim/tb_jornada_ps2_keyboard.v
-vvp ps2_keyboard.vvp
-```
+- [HyperSquid3 SH-3 core](https://github.com/ika-musume/HS3) — imported RTL and retained upstream license.
+- [MiSTle FPGA Companion](https://github.com/MiSTle-Dev/FPGA-Companion) — Companion MCU protocol.
+- [Linux Jornada 6xx keyboard driver](https://github.com/torvalds/linux/blob/master/drivers/input/keyboard/jornada680_kbd.c) — matrix/key-position reference.
+- [NetBSD hpcsh support status](https://wiki.netbsd.org/ports/hpcsh/hpcsh_support_status/) — platform reference.
+- [Tang Nano 20K SDRAM example](https://github.com/nand2mario/sdram-tang-nano-20k) — board memory wiring reference.
+- [Platform register map and notes](docs/PLATFORM_620LX.md).
 
-The board-top lint and full SH-3 CPU regression are invoked by the GitHub Actions workflow. The SDRAM phase-clock test verifies that the memory clock is delayed by half a core period relative to the BSC CKIO transition.
-
-## Remaining work before Windows CE
-
-The current project is a bring-up platform, not a CE-capable finished PDA. The major unfinished items are:
-
-1. **Boot and memory:** verify the current BCR/WCR/MCR/refresh profile against the exact SDRAM part fitted to the board; prove physical SDRAM read/write/refresh/data retention on Tang Nano 20K; then replace the bring-up ROM with a CE-compatible bootloader or OEM CE boot chain. The current area-0 ROM is only a hardware memory test, not a Windows CE loader.
-2. **HD64461:** implement the register map, interrupt/timer/UART/audio blocks required by the 620LX platform, and the LCD controller/framebuffer DMA path.
-3. **Display:** replace the test pattern with CPU-visible framebuffer scanout and implement the expected CE display modes/palette behaviour.
-4. **Input:** extend the PS/2 Set-2 keymap and add keyboard command support; implement the native HD64461/SH7709 touch/ADC and board interrupt path. The Companion mouse is presently a test-image pointer source.
-5. **Windows CE platform support:** obtain a lawful 620LX ROM or build a compatible CE 2.0 BSP/OAL for the reduced RAM map; match boot, memory, interrupt and device expectations; then test boot stage by stage.
-6. **Hardware validation:** synthesize, close timing, program a Tang Nano 20K and verify HDMI, PS/2, Companion SPI and SDRAM electrically on the actual board.
-
-## Reference and provenance
-
-- [HyperSquid3 SH-3 core](https://github.com/ika-musume/HS3) — imported source; see the retained [upstream license](rtl/cpu/hs3/LICENSE).
-- [MiSTle FPGA Companion](https://github.com/MiSTle-Dev/FPGA-Companion) — Companion MCU protocol/firmware.
-- [Linux Jornada 620/660/680/690 keyboard driver](https://github.com/torvalds/linux/blob/master/drivers/input/keyboard/jornada680_kbd.c) — reference for the 620LX key matrix and key positions.
-- [NetBSD hpcsh port](https://wiki.netbsd.org/ports/hpcsh/hpcsh_support_status/) — Jornada platform information.
-- [Tang Nano 20K SDRAM controller example](https://github.com/nand2mario/sdram-tang-nano-20k) — on-board SDRAM geometry and example wiring.
-- [Platform details and register windows](docs/PLATFORM_620LX.md).
-
-The original [Next186-Tang-Nano-20K project](https://github.com/PaulStetsun/Next186-Tang-Nano-20K) is used as a read-only board-level reference. This repository does not modify it.
+`Next186-Tang-Nano-20K` is used as a read-only board-level reference. No files in that repository are modified by this project.
