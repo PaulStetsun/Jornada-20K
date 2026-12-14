@@ -99,7 +99,7 @@ module jornada_ps2_keyboard (
                     8'h7E: set2_to_matrix = 8'd45;  // Scroll Lock
                     8'h11: set2_to_matrix = 8'd46;  // Left Alt
                     8'h0E: set2_to_matrix = 8'd50;  // Grave
-                    8'h4E: set2_to_matrix = 8'd56;  // Keypad -
+                    8'h7B: set2_to_matrix = 8'd56;  // Keypad -
                     8'h29: set2_to_matrix = 8'd58;  // Space
                     8'h71: set2_to_matrix = 8'd59;  // Keypad .
                     8'h4C: set2_to_matrix = 8'd64;  // ;
