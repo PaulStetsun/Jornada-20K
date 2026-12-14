@@ -1,5 +1,9 @@
 #include "sh7709_msbin_loader.h"
 #include "sh7709_sdc.h"
+#include "ce_boot_manifest.h"
+
+#define SH7709_SDRAM_P2_BASE 0xAC000000u
+#define SH7709_SDRAM_SIZE    0x00800000u
 
 typedef struct sh7709_msbin_context {
     uint32_t timeout_per_sector;
@@ -55,4 +59,42 @@ int sh7709_load_ce_msbin(uint32_t first_lba,
     config.ram_size = ram_size;
 
     return ce_msbin_load(&config, result);
+}
+
+int sh7709_load_ce_msbin_from_manifest(uint32_t timeout_per_sector,
+                                       ce_msbin_load_result *result)
+{
+    union {
+        uint32_t alignment;
+        uint8_t bytes[CE_BOOT_MANIFEST_SECTOR_SIZE];
+    } manifest_sector;
+    ce_boot_manifest manifest;
+    uint32_t ram_end;
+    int status;
+
+    if (result == 0)
+        return CE_MSBIN_EINVAL;
+
+    status = sh7709_sdc_select_drive(0u);
+    if (status != SH7709_SDC_OK)
+        return CE_MSBIN_EBUSY;
+
+    if (sh7709_sdc_read_sector(0u, manifest_sector.bytes,
+                               timeout_per_sector) != SH7709_SDC_OK)
+        return CE_MSBIN_EREAD;
+
+    if (ce_boot_manifest_parse(manifest_sector.bytes, &manifest) != 0)
+        return CE_MSBIN_EFORMAT;
+
+    ram_end = manifest.ram_start + manifest.ram_size;
+    if (manifest.ram_start < SH7709_SDRAM_P2_BASE ||
+        ram_end > SH7709_SDRAM_P2_BASE + SH7709_SDRAM_SIZE)
+        return CE_MSBIN_EBOUNDS;
+
+    return sh7709_load_ce_msbin(manifest.image_lba,
+                                manifest.image_size_bytes,
+                                manifest.ram_start,
+                                manifest.ram_size,
+                                timeout_per_sector,
+                                result);
 }
