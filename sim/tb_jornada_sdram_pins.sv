@@ -12,7 +12,7 @@ module tb_jornada_sdram_pins;
     reg bsc_rd_wr = 1;
     reg [3:0] bsc_we_n = 4'hf;
     reg bsc_cke = 0;
-    reg bsc_ckio = 0;
+    reg sdram_clk = 0;
     tri [31:0] IO_sdram_dq;
     wire [10:0] O_sdram_addr;
     wire [1:0] O_sdram_ba;
@@ -26,7 +26,7 @@ module tb_jornada_sdram_pins;
         .bsc_cs3_n(bsc_cs3_n), .bsc_ras3l_n(bsc_ras3l_n),
         .bsc_ras3u_n(bsc_ras3u_n), .bsc_casl_n(bsc_casl_n),
         .bsc_casu_n(bsc_casu_n), .bsc_rd_wr(bsc_rd_wr),
-        .bsc_we_n(bsc_we_n), .bsc_cke(bsc_cke), .bsc_ckio(bsc_ckio),
+        .bsc_we_n(bsc_we_n), .bsc_cke(bsc_cke), .sdram_clk(sdram_clk),
         .IO_sdram_dq(IO_sdram_dq), .O_sdram_addr(O_sdram_addr),
         .O_sdram_ba(O_sdram_ba), .O_sdram_cs_n(O_sdram_cs_n),
         .O_sdram_ras_n(O_sdram_ras_n), .O_sdram_cas_n(O_sdram_cas_n),
@@ -51,7 +51,7 @@ module tb_jornada_sdram_pins;
         bsc_rd_wr = 1; // ACTIVATE: BA comes from physical A[14:13].
         bsc_we_n = 4'b1010;
         bsc_cke = 1;
-        bsc_ckio = 1;
+        sdram_clk = 1;
         #1;
         if (O_sdram_ba !== bsc_a[14:13])
             $fatal(1, "ACTIVATE bank mapping failed: %h", O_sdram_ba);
