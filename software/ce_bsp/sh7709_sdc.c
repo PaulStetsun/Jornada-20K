@@ -24,7 +24,7 @@ extern int sh7709_sdc_test_transfer(uint8_t tx, uint8_t *rx);
 #define SD_TOKEN_START    0xFEu
 #define SD_TOKEN_ACCEPTED 0x05u
 
-#define SD_DIV_SLOW  63u
+#define SD_DIV_SLOW  95u
 #define SD_DIV_FAST  2u
 #define SD_CMD_RETRIES 1000u
 #define SD_STATE_INITIALISED 0x01u
@@ -178,7 +178,7 @@ static int sdc_block_argument(uint32_t lba, uint32_t *argument)
 {
     if (argument == 0)
         return SH7709_SDC_EINVAL;
-    if (((SDC_STATE_WORD & SD_STATE_HIGH_CAPACITY) != 0u)) {
+    if ((SDC_STATE_WORD & SD_STATE_HIGH_CAPACITY) != 0u) {
         *argument = lba;
         return SH7709_SDC_OK;
     }
