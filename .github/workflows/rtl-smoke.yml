@@ -5,6 +5,13 @@ on:
   push:
   pull_request:
 jobs:
+  ce-image-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Windows CE MSBIN image validator
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
   mouse-touch:
     runs-on: ubuntu-latest
     steps:
