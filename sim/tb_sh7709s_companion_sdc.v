@@ -186,7 +186,49 @@ module tb_sh7709s_companion_sdc;
             $fatal(1, "Companion sector byte 3 expected 44 got %02h", response);
         spi_cs_n = 1'b1;
 
-        $display("PASS: SH7709 Companion SDC registers, request IRQ, LBA, 512-byte BSRAM streaming and CPU/MCU data paths");
+        // Companion's optional SDC_IMAGE subcommand 0x00 readiness handshake,
+        // matching the Next186 implementation byte-for-byte.
+        spi_cs_n = 1'b0;
+        spi_send(1'b1, 8'h08, response);
+        spi_send(1'b0, 8'h00, response); // subcommand
+        spi_send(1'b0, 8'h00, response); // image id
+        spi_send(1'b0, 8'h00, response); // count 2: ready marker
+        if (response !== 8'h80)
+            $fatal(1, "SDC_IMAGE probe ready marker expected 80 got %02h", response);
+        spi_send(1'b0, 8'h00, response); // count 3: zero
+        if (response !== 8'h00)
+            $fatal(1, "SDC_IMAGE probe zero marker expected 00 got %02h", response);
+        spi_send(1'b0, 8'h00, response); // count 4: image present
+        if (response !== 8'h01)
+            $fatal(1, "SDC_IMAGE probe image-present expected 01 got %02h", response);
+        spi_cs_n = 1'b1;
+
+        // Exercise the opposite direction: MCU -> FPGA using SDC_MCU_WRITE
+        // (command 0x05, four dummy/header bytes, then 512 data bytes).
+        bus_write(8'h00, 2'd0, 32'h00000003);
+        bus_write(8'h00, 2'd0, 32'h00000002);
+        spi_cs_n = 1'b0;
+        spi_send(1'b1, 8'h05, response);
+        repeat (4) spi_send(1'b0, 8'h00, response);
+        for (i = 0; i < 512; i = i + 1) begin
+            expected_byte = (i ^ 8'h5A) & 8'hFF;
+            spi_send(1'b0, expected_byte, response);
+        end
+        spi_cs_n = 1'b1;
+        repeat (3) @(posedge clk);
+        bus_read(8'h00, 2'd0, value);
+        if (value[0] || !value[1] || value[4])
+            $fatal(1, "MCU_WRITE completion status incorrect: %08h", value);
+        bus_write(8'h00, 2'd0, 32'h00000003);
+        for (i = 0; i < 8; i = i + 1) begin
+            bus_read(8'h1C, 2'd0, value);
+            expected_byte = (i ^ 8'h5A) & 8'hFF;
+            if (value[7:0] !== expected_byte)
+                $fatal(1, "MCU_WRITE CPU readback byte %0d expected %02h got %02h",
+                       i, expected_byte, value[7:0]);
+        end
+
+        $display("PASS: SH7709 Companion SDC register, handshake, IRQ, LBA, sector and bidirectional BSRAM tests");
         $finish;
     end
 endmodule
