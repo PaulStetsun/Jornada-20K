@@ -62,12 +62,12 @@ The LCD controller's register block includes framebuffer base, line offset, cont
 The SH7709 BSC already contains a native SDRAM engine. The top-level pin adapter maps that engine to the Tang Nano 20K 32-bit SDRAM pins.
 
 The currently selected mapping assumes:
-- BSC AMX = 0100.
+- BSC AMX = 0111 (512K × 32 per bank; 2K rows × 256 columns × 4 banks).
 - BSC area 3 configured as SDRAM.
 - 32-bit SDRAM data bus.
 - Lower SDRAM half selected.
 - SH address A[12:2] drives SDRAM A[10:0].
-- SH7709 BSC's *multiplexed physical address pins* A[14:13] drive SDRAM BA[1:0] for AMX=0111 / 32-bit mode. The BSC internally derives those physical bank-pin positions from byte-address bits A[22:21] and holds them through row/column phases. The adapter forces BA=00 for MRS, auto-refresh and precharge-all commands.
+- SH7709 BSC's *multiplexed physical address pins* A[14:13] drive SDRAM BA[1:0] for AMX=0111 / 32-bit mode. The BSC internally derives and holds these bank bits through row/column phases. The adapter forces BA=00 for MRS, auto-refresh and precharge-all commands.
 
 The pin mapping has a standalone simulation test. This only verifies the RTL wiring; it does not initialise the BSC, initialise the physical SDRAM, or prove read/write operation on the board.
 
@@ -79,7 +79,9 @@ To boot an original 620LX ROM, the following is still required:
 2. BSC reset/configuration, including ROM wait states and SDRAM configuration/timing.
 3. HD64461 system, LCDC, GPIO, interrupt, timer, UART, audio and PC Card registers.
 4. Framebuffer storage and LCD scanout at 640×240 with the expected colour modes.
-5. SH7709 ADC/touch and board keyboard wiring.
+5. Keyboard input: PS/2 Set-2 receiver on Tang Nano pins 27/28, translated to the Jornada 620LX 8×16 PFC matrix scanned by the SH7709 (PTD/PTE drive, PTC/PTF sense). Common alphanumeric keys, modifiers, function keys and keypad keys are mapped; extended E0 keys and host LED commands are not implemented yet.
+6. Mouse input: MiSTle FPGA Companion USB HID packets over SPI are currently converted into logical pen coordinates for the HDMI test image. This is not yet the native HD64461/ADC touch path.
+7. SH7709 ADC and remaining board-specific keyboard/interrupt wiring.
 6. A legal, user-supplied 620LX ROM image or a separately built Windows CE BSP/OAL, plus a boot path that matches this hardware.
 
 The current board top deliberately serves NOP instructions on the temporary area-0 ROM path. It is a clock/CPU/bus bring-up configuration, **not a Windows CE boot image**.
