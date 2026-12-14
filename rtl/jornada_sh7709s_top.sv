@@ -174,7 +174,8 @@ module jornada_sh7709s_top #(
     HS3 #(
         .RESET_PC(RESET_PC),
         .BIG_ENDIAN(1'b1),
-        .DISABLE_CEN(1'b1)
+        .DISABLE_CEN(1'b1),
+        .MMU_ENABLE(1'b1)
     ) u_sh7709s (
         .i_POR_n(!reset),
         .i_RST_n(!reset),
