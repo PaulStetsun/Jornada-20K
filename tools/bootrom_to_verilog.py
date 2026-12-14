@@ -39,7 +39,7 @@ def main() -> None:
         if word != 0:
             out.append("            9'd{}: data = 32'h{:08X};".format(index, word))
     out += [
-        "            default: data = 32'h0009_0009; // SH-3 NOP fill",
+        "            default: data = 32'h0000_0000; // sparse ROM zero/literal fill",
         "        endcase",
         "    end",
         "endmodule",
