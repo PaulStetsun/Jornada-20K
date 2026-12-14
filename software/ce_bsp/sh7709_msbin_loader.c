@@ -3,7 +3,7 @@
 #include "ce_boot_manifest.h"
 
 #define SH7709_SDRAM_P2_BASE 0xAC000000u
-#define SH7709_SDRAM_SIZE    0x00800000u
+#define SH7709_CE_RAM_SIZE   0x007F0000u /* top 64 KiB reserved for loader stack/result */
 
 typedef struct sh7709_msbin_context {
     uint32_t timeout_per_sector;
@@ -88,7 +88,7 @@ int sh7709_load_ce_msbin_from_manifest(uint32_t timeout_per_sector,
 
     ram_end = manifest.ram_start + manifest.ram_size;
     if (manifest.ram_start < SH7709_SDRAM_P2_BASE ||
-        ram_end > SH7709_SDRAM_P2_BASE + SH7709_SDRAM_SIZE)
+        ram_end > SH7709_SDRAM_P2_BASE + SH7709_CE_RAM_SIZE)
         return CE_MSBIN_EBOUNDS;
 
     return sh7709_load_ce_msbin(manifest.image_lba,
