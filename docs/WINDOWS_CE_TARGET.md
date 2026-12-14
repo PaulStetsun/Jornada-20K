@@ -52,7 +52,7 @@ Register behaviour:
 | `+0x08` STATUS | read; write bit 1 to clear | Bit 0 BUSY; bit 1 overrun |
 | `+0x0C` DIVIDER | write/read | SCK half-period divider; SCK = system clock / (2 × (divider + 1)) |
 
-The hardware byte engine is mode 0, MSB first. MOSI is prepared while SCK is low, MISO is sampled on rising edges, and the card is deselected high with SCK low on reset. The reset divider is deliberately slow (63); the driver uses it for identification and selects divider 2 after initialization.
+The hardware byte engine is mode 0, MSB first. MOSI is prepared while SCK is low, MISO is sampled on rising edges, and the card is deselected high with SCK low on reset. At the 64.8 MHz SH-3 clock, reset divider 95 gives 337.5 kHz for card identification (below the 400 kHz startup limit); the driver selects divider 2, or 10.8 MHz, after initialization.
 
 The freestanding driver in `software/ce_bsp/sh7709_sdc.c` performs the SD SPI initialization sequence (CMD0, CMD8 where supported, CMD55/ACMD41, CMD58 and CMD16 for standard-capacity cards). It supports SD v1/v2 and SDHC cards, then provides bounded single-sector CMD17 reads and CMD24 writes. Multi-sector access is currently a caller-side loop. CRC is disabled for data transfers in SPI mode; the driver consumes the two card CRC bytes and checks the write data-response token and busy release.
 
