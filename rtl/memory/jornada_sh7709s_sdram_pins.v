@@ -26,7 +26,7 @@ module jornada_sh7709s_sdram_pins (
     input  wire        bsc_rd_wr,
     input  wire [3:0]  bsc_we_n,
     input  wire        bsc_cke,
-    input  wire        bsc_ckio,
+    input  wire        sdram_clk,
 
     inout  wire [31:0] IO_sdram_dq,
     output wire [10:0] O_sdram_addr,
@@ -57,5 +57,5 @@ module jornada_sh7709s_sdram_pins (
     assign O_sdram_wen_n = bsc_rd_wr;
     assign O_sdram_dqm = bsc_we_n;
     assign O_sdram_cke = bsc_cke;
-    assign O_sdram_clk = bsc_ckio;
+    assign O_sdram_clk = sdram_clk;
 endmodule
