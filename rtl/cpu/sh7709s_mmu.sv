@@ -287,21 +287,21 @@ module sh7709s_mmu (
             if (ldtlb) begin
                 seq_index = pteh[16:12];
                 if (mmucr[1])
-                    comb_index = comb_index ^ pteh[4:0];
+                    seq_index = seq_index ^ pteh[4:0];
                 seq_way = mmucr[5:4];
                 seq_slot = seq_index * 4 + seq_way;
 
-                tlb_present[comb_slot] <= 1'b1;
-                tlb_vpn_hi[comb_slot] <= pteh[31:17];
-                tlb_vpn_lo[comb_slot] <= pteh[11:10];
-                tlb_asid[comb_slot] <= pteh[7:0];
-                tlb_v[comb_slot] <= ptel[8];
-                tlb_ppn[comb_slot] <= ptel[28:10];
-                tlb_pr[comb_slot] <= ptel[6:5];
-                tlb_sz[comb_slot] <= ptel[4];
-                tlb_c[comb_slot] <= ptel[3];
-                tlb_d[comb_slot] <= ptel[2];
-                tlb_sh[comb_slot] <= ptel[1];
+                tlb_present[seq_slot] <= 1'b1;
+                tlb_vpn_hi[seq_slot] <= pteh[31:17];
+                tlb_vpn_lo[seq_slot] <= pteh[11:10];
+                tlb_asid[seq_slot] <= pteh[7:0];
+                tlb_v[seq_slot] <= ptel[8];
+                tlb_ppn[seq_slot] <= ptel[28:10];
+                tlb_pr[seq_slot] <= ptel[6:5];
+                tlb_sz[seq_slot] <= ptel[4];
+                tlb_c[seq_slot] <= ptel[3];
+                tlb_d[seq_slot] <= ptel[2];
+                tlb_sh[seq_slot] <= ptel[1];
             end
         end
     end
