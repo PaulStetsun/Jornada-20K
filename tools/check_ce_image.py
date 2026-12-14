@@ -225,7 +225,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument(
         "--ram-size",
         type=_parse_int,
-        help="size in bytes of the target RAM window (for example 0x800000)",
+        help="size in bytes of the target RAM window (for this board, 0x7F0000)",
     )
     parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
     args = parser.parse_args(argv)
