@@ -59,7 +59,7 @@ A standard PS/2 keyboard connects directly to the Tang Nano 20K:
 
 The FPGA receives PS/2 Set-2 frames and translates supported make/break codes into the Jornada 620LX's scanned 8×16 matrix. When the SH7709 scans a matrix column through PD/PE, the bridge presents the corresponding active-low row bits on PTC/PTF, matching the expected PFC read path.
 
-The current bridge is receive-only. It does not yet send host commands (for example, keyboard LED control or an explicit scan-set selection command). It assumes the keyboard is already transmitting Set 2. Common alphanumeric keys, modifiers, function keys and keypad keys are mapped; extended E0 keys and some special keys are not mapped yet.
+The current bridge is receive-only. It does not yet send host commands (for example, keyboard LED control or an explicit scan-set selection command). It assumes the keyboard is already transmitting Set 2. Common alphanumeric keys, modifiers, function keys and keypad keys are mapped; extended E0 keys and some special keys are not mapped yet. See [docs/INPUT_620LX.md](docs/INPUT_620LX.md) for the matrix and wiring details.
 
 The PS/2 electrical interface is open-collector. Use the board's 3.3 V pull-ups as constrained; do not apply 5 V logic directly to FPGA pins.
 
@@ -83,9 +83,10 @@ The corresponding firmware and wiring information are maintained by [MiSTle-Dev/
 The Gowin project is `Jornada_20K.gprj`. It selects `jornada_sh7709s_top` as the top module through `build.tcl`.
 
 1. Open `Jornada_20K.gprj` in Gowin EDA.
-2. Confirm the selected device is `GW2AR-18C / GW2AR-LV18QN88C8/I7`.
-3. Run synthesis and Place & Route.
-4. Review timing and I/O reports before loading a bitstream.
+2. Select `jornada_sh7709s_top` as the top module (the `build.tcl` setup script selects this top for the scripted flow).
+3. Confirm the selected device is `GW2AR-18C / GW2AR-LV18QN88C8/I7`.
+4. Run synthesis and Place & Route.
+5. Review timing and I/O reports before loading a bitstream.
 
 A successful Verilator lint is not the same as a Gowin synthesis, timing-closure result or a working physical bitstream.
 
