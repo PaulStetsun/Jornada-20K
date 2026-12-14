@@ -125,7 +125,6 @@ module tb_companion_spi_to_jornada;
                 spi_sck = 1'b0;
                 repeat (3) @(negedge clk);
             end
-            repeat (6) @(negedge clk);
         end
     endtask
 
@@ -195,6 +194,7 @@ module tb_companion_spi_to_jornada;
         // USB HID keyboard A make arrives through actual Companion SPI framing.
         begin_transaction();
         send_spi_byte(8'd1); // HID target
+        repeat (6) @(negedge clk);
         send_spi_byte(8'd1); // Keyboard command
         expect_hid_byte(1'b1, 8'd1);
         send_spi_byte(8'h04); // A make
@@ -210,6 +210,7 @@ module tb_companion_spi_to_jornada;
         // USB HID mouse report: left button, +10 X, +4 Y.
         begin_transaction();
         send_spi_byte(8'd1); // HID target
+        repeat (6) @(negedge clk);
         send_spi_byte(8'd2); // Mouse command
         expect_hid_byte(1'b1, 8'd2);
         send_spi_byte(8'h01);
@@ -239,6 +240,7 @@ module tb_companion_spi_to_jornada;
         // Release the mouse button without moving the pointer.
         begin_transaction();
         send_spi_byte(8'd1);
+        repeat (6) @(negedge clk);
         send_spi_byte(8'd2);
         expect_hid_byte(1'b1, 8'd2);
         send_spi_byte(8'h00);
