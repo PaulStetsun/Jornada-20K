@@ -24,6 +24,27 @@ EXPECTED_PART = "GW2AR-LV18QN88C8/I7"
 EXPECTED_TOP = "jornada_sh7709s_top"
 LEGACY_BRINGUP_TOP = "rtl/jornada_bringup_top.v"
 
+# Snapshot of the package-pin assignments in the author's Next186
+# Tang Nano 20K reference CST. Treat these as a compatibility contract:
+# shared cables/Companion/SD/UART/audio wiring must not silently move.
+EXPECTED_NEXT186_PIN_MAP = {
+    "clk27M": "4",
+    "BTN[0]": "88", "BTN[1]": "87",
+    "spi_pup[0]": "80", "spi_pup[1]": "85",
+    "usart_tx": "69", "usart_rx": "70",
+    "ps2_kb_clk": "27", "ps2_kb_dat": "28",
+    "sigma_l": "29", "sigma_r": "30",
+    "tmds_clk_p": "33,34",
+    "tmds_d_p[0]": "35,36",
+    "tmds_d_p[1]": "37,38",
+    "tmds_d_p[2]": "39,40",
+    "spi_clk": "83", "spi_mosi": "82", "spi_miso": "84", "mmc_ncs": "81",
+    "LED[5]": "20", "LED[4]": "19", "LED[3]": "18",
+    "LED[2]": "17", "LED[1]": "16", "LED[0]": "15",
+    "mcu_spi_csn": "56", "mcu_spi_sck": "54",
+    "mcu_spi_mosi": "41", "mcu_spi_miso": "42", "mcu_spi_irq": "51",
+}
+
 REQUIRED_FILES = {
     "rtl/jornada_sh7709s_top.sv",
     "rtl/boot/jornada_boot_rom.v",
@@ -145,6 +166,29 @@ def main() -> None:
     unknown_ports = sorted(constrained - declared_ports)
     if unknown_ports:
         fail("CST references signals not declared as top-level ports: " + ", ".join(unknown_ports))
+
+    # Parse IO_LOC statements and compare the complete shared-board pinout.
+    actual_pin_map = {
+        name: re.sub(r"\\s+", "", location)
+        for name, location in re.findall(
+            r'\\bIO_LOC\\s+"([^"]+)"\\s+([^;]+);', constraint_text
+        )
+    }
+    missing_locations = sorted(set(EXPECTED_NEXT186_PIN_MAP) - set(actual_pin_map))
+    moved_locations = sorted(
+        f"{name}: expected {expected}, found {actual_pin_map.get(name, '<missing>')}"
+        for name, expected in EXPECTED_NEXT186_PIN_MAP.items()
+        if actual_pin_map.get(name) != expected
+    )
+    missing_ports = sorted(
+        {name.split("[", 1)[0] for name in EXPECTED_NEXT186_PIN_MAP} - declared_ports
+    )
+    if missing_locations:
+        fail("Next186-compatible IO_LOC entries missing: " + ", ".join(missing_locations))
+    if moved_locations:
+        fail("Next186 physical pinout mismatch: " + "; ".join(moved_locations))
+    if missing_ports:
+        fail("Next186-compatible top-level ports missing: " + ", ".join(missing_ports))
 
     print(
         "PASS: Gowin project preflight "
