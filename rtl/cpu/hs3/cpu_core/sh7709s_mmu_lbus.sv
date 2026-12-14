@@ -26,13 +26,15 @@ module sh7709s_mmu_lbus (
     localparam [31:0] REG_PTEL  = 32'hFFFF_FFF4;
     localparam [31:0] REG_TTB   = 32'hFFFF_FFF8;
 
-    wire mmu_reg_hit = V_BUS.req_valid && !user_mode &&
+    // Address-only decode: req_ready must not depend on req_valid, or the
+    // upstream pipeline's ready/valid prediction can form a combinational loop.
+    wire mmu_reg_hit = !user_mode &&
         ((V_BUS.req_addr == REG_MMUCR) ||
          (V_BUS.req_addr == REG_PTEH)  ||
          (V_BUS.req_addr == REG_PTEL)  ||
          (V_BUS.req_addr == REG_TTB));
 
-    wire mmu_reg_read = mmu_reg_hit && !V_BUS.req_write;
+    wire mmu_reg_read = V_BUS.req_valid && mmu_reg_hit && !V_BUS.req_write;
     wire mmu_reg_write = mmu_reg_hit && V_BUS.req_write;
 
     wire [31:0] mmu_reg_rdata;
@@ -85,7 +87,7 @@ module sh7709s_mmu_lbus (
 
         .ldtlb(ldtlb),
 
-        .access_valid(V_BUS.req_valid && !mmu_reg_hit),
+        .access_valid(!mmu_reg_hit),
         .access_commit(accepted_fault),
         .access_vaddr(V_BUS.req_addr),
         .access_write(V_BUS.req_write),
