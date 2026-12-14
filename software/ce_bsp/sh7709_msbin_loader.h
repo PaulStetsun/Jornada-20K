@@ -18,4 +18,8 @@ int sh7709_load_ce_msbin(uint32_t first_lba,
                          uint32_t timeout_per_sector,
                          ce_msbin_load_result *result);
 
+/* Read sector-zero JCEBOOT1 manifest from Companion drive A and load its NK.BIN. */
+int sh7709_load_ce_msbin_from_manifest(uint32_t timeout_per_sector,
+                                       ce_msbin_load_result *result);
+
 #endif
