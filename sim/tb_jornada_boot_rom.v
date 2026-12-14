@@ -1,0 +1,38 @@
+`timescale 1ns/1ps
+module tb_jornada_boot_rom;
+    reg [25:0] address = 26'd0;
+    wire [31:0] data;
+
+    jornada_boot_rom dut (
+        .address(address),
+        .data(data)
+    );
+
+    initial begin
+        #1;
+        address = 26'h0000000;
+        #1;
+        if (data !== 32'hE27F_E37F)
+            $fatal(1, "reset code word mismatch: %h", data);
+
+        // First BSC literal is the BCR1 address.
+        address = 26'h0000108;
+        #1;
+        if (data !== 32'hFFFF_FF60)
+            $fatal(1, "BCR1 literal mismatch: %h", data);
+
+        // PASS and FAIL loops must live at the addresses watched by the LEDs.
+        address = 26'h00007F0;
+        #1;
+        if (data !== 32'hAFFE_0009)
+            $fatal(1, "PASS marker mismatch at 0x7F0: %h", data);
+
+        address = 26'h00007F8;
+        #1;
+        if (data !== 32'hAFFE_0009)
+            $fatal(1, "FAIL marker mismatch at 0x7F8: %h", data);
+
+        $display("PASS: generated SH7709 boot ROM instruction and status words");
+        $finish;
+    end
+endmodule
