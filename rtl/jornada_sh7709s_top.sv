@@ -6,9 +6,9 @@
 //   * 640x480 HDMI test raster with a centred Jornada 640x240 panel area
 //   * RP2040 FPGA Companion mouse packet -> logical pen coordinates
 //
-// The area-0 read source is a temporary NOP ROM bus stub. It lets the core
-// fetch deterministically while the real ROM loader / CE image path is built.
-// This is NOT Windows CE and does not yet boot an OEM Jornada image.
+// The area-0 read source is the generated SH-3 SDRAM bring-up ROM. It
+// configures the BSC, validates selected SDRAM addresses/lanes and parks at
+// PASS/FAIL. This is NOT Windows CE and does not boot an OEM Jornada image.
 module jornada_sh7709s_top #(
     parameter [31:0] RESET_PC = 32'hA000_0000
 ) (
@@ -474,12 +474,6 @@ module jornada_sh7709s_top #(
     ELVDS_OBUF hdmi_buf0 (.I(tmds_serial[0]), .O(tmds_d_p[0]), .OB(tmds_d_n[0]));
     ELVDS_OBUF hdmi_buf1 (.I(tmds_serial[1]), .O(tmds_d_p[1]), .OB(tmds_d_n[1]));
     ELVDS_OBUF hdmi_buf2 (.I(tmds_serial[2]), .O(tmds_d_p[2]), .OB(tmds_d_n[2]));
-
-    reg [22:0] heartbeat = 23'd0;
-    always @(posedge clk_core) begin
-        if (reset) heartbeat <= 23'd0;
-        else heartbeat <= heartbeat + 1'b1;
-    end
 
     // Tang Nano 20K LEDs are active-low.
     // Active-low board LEDs: PASS and FAIL are sticky until reset.
