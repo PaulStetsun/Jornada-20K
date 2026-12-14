@@ -32,12 +32,12 @@ module tb_jornada_sdram_pins;
     );
 
     initial begin
-        // SH A[12:2] -> SDRAM A[10:0]; SH A[23:22] -> SDRAM BA[1:0].
+        // SH A[12:2] -> SDRAM A[10:0]; SH A[15:14] -> SDRAM BA[1:0].
         bsc_a = 26'h2A5A_1234;
         #1;
         if (O_sdram_addr !== bsc_a[12:2])
             $fatal(1, "SDRAM address mapping failed: %h", O_sdram_addr);
-        if (O_sdram_ba !== bsc_a[23:22])
+        if (O_sdram_ba !== bsc_a[15:14])
             $fatal(1, "SDRAM bank mapping failed: %h", O_sdram_ba);
 
         bsc_cs3_n = 0;
