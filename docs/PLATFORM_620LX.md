@@ -71,7 +71,9 @@ The currently selected mapping assumes:
 - SH address A[12:2] drives SDRAM A[10:0].
 - SH7709 BSC's *multiplexed physical address pins* A[14:13] drive SDRAM BA[1:0] for AMX=0111 / 32-bit mode. The BSC internally derives and holds these bank bits through row/column phases. The adapter forces BA=00 for MRS, auto-refresh and precharge-all commands.
 
-The pin mapping has a standalone simulation test. This only verifies the RTL wiring; it does not initialise the BSC, initialise the physical SDRAM, or prove read/write operation on the board.
+The SDRAM CLK pin is not driven directly by BSC CKIO. The board PLL's 180-degree phase output samples CKIO in `jornada_sh7709s_sdram_clock`, then drives the SDRAM clock pin. At the current 64.8 MHz core frequency this is a 7.716 ns delay, one quarter of the 32.4 MHz CKIO period. The purpose is to give the external SDRAM setup time after the BSC address/command outputs change.
+
+The pin mapping and phase bridge have standalone simulation tests. These verify the RTL mapping and relative clock edge placement only; they do not initialise the BSC, initialise the physical SDRAM, or prove read/write operation on the board.
 
 ## Windows CE boot requirements
 
