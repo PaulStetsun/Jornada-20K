@@ -217,7 +217,7 @@ IBus_2          PBUS1_RTC();        //Peripheral bus 1: BSC -> rtc      (0xFFFFF
 IBus_2          PBUS2_ADC();        //Peripheral bus 2: BSC -> ADC      (0x04000080-09F)
 IBus_2          PBUS2_PORT();       //Peripheral bus 2: BSC -> ioport   (0x04000100-137)
 IBus_2          PBUS2_DMAC();       //Peripheral bus 2: BSC -> dmac     (0x04000020-77)
-IBus_2          PBUS2_SDC();        //Project extension: Companion SDC (0x04000200-21F)
+IBus_2          PBUS2_SDC();        //Project extension: onboard microSD SPI host (0x04000200-21F)
 
 wire            dmac_hold;          //DMAC transfer-unit / burst bus hold
 //transaction-port EREQ launch package: cache tracker -> arb mux -> BSC cone
