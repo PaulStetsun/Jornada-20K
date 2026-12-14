@@ -14,6 +14,7 @@ jobs:
           iverilog -g2012 -s tb_jornada_smoke -o smoke.vvp \
             rtl/video/jornada_vga_timing.v \
             rtl/input/jornada_companion_mouse.v \
+            rtl/input/jornada_ps2_keyboard.v \
             rtl/input/jornada_mouse_touch.v \
             sim/tb_jornada_smoke.v
       - name: Run smoke test
@@ -33,6 +34,13 @@ jobs:
             sim/tb_jornada_sdram_pins.sv
       - name: Run SDRAM pin mapping test
         run: vvp sdram_pins.vvp
+      - name: Compile PS/2 keyboard matrix test
+        run: |
+          iverilog -g2012 -s tb_jornada_ps2_keyboard -o ps2_keyboard.vvp \
+            rtl/input/jornada_ps2_keyboard.v \
+            sim/tb_jornada_ps2_keyboard.v
+      - name: Run PS/2 keyboard matrix test
+        run: vvp ps2_keyboard.vvp
 
   hs3-cpu-core:
     runs-on: ubuntu-latest
