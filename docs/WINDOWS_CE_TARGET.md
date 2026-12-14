@@ -65,7 +65,7 @@ python3 tools/check_ce_image.py NK.BIN --json
 The checker validates the optional `B000FF\\n` signature/header, the little-endian image address span, every data-record boundary and additive byte checksum, and the mandatory final execution-address record. It can also check all records against a memory window once the CE BSP's actual load addresses are known:
 
 ```sh
-python3 tools/check_ce_image.py NK.BIN --ram-start 0xAC000000 --ram-size 0x800000
+python3 tools/check_ce_image.py NK.BIN --ram-start 0xAC000000 --ram-size 0x7F0000
 ```
 
 That address window is the current SH-3 Area-3 P2 SDRAM alias; use it only when the image/BSP is configured for that alias. Do not infer the CE image's expected load addresses from the FPGA's physical SDRAM size alone. The checker deliberately does not claim that a structurally valid file contains a valid CE ROMHDR/TOC, supports SH-3, fits the kernel's runtime allocations, or matches this board's OAL.
@@ -88,7 +88,7 @@ The resulting raw image has a fixed layout:
 | 0 | 512-byte `JCEBOOT1` manifest |
 | 1 onward | Original `NK.BIN` bytes, padded with zeroes to a sector boundary |
 
-The manifest stores its version, first image LBA, exact unpadded `NK.BIN` byte length, target RAM start/size and an additive checksum over the manifest fields. The target code in `ce_boot_manifest.c` validates this sector; `sh7709_load_ce_msbin_from_manifest()` then reads the image through the Companion SDC driver, checks the MSBIN records and returns the entry point. It accepts only a RAM window inside the actual 8 MiB SDRAM P2 alias (`0xAC000000..0xAC7FFFFF`).
+The manifest stores its version, first image LBA, exact unpadded `NK.BIN` byte length, target RAM start/size and an additive checksum over the manifest fields. The target code in `ce_boot_manifest.c` validates this sector; `sh7709_load_ce_msbin_from_manifest()` then reads the image through the Companion SDC driver, checks the MSBIN records and returns the entry point. It accepts only a RAM window inside `0xAC000000..0xAC7EFFFF`; the top 64 KiB (`0xAC7F0000..0xAC7FFFFF`) is reserved for the loader stack and handoff result.
 
 This raw `.img` must be exposed by the RP2040 FPGA Companion as drive A. It is **not** a FAT filesystem, not an image for the Tang Nano's unimplemented onboard SD controller, and not an FPGA bitstream.
 
