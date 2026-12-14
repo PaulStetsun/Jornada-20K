@@ -81,14 +81,14 @@ The repository includes a host-side validator for Platform Builder `NK.BIN` / MS
 python3 tools/check_ce_image.py NK.BIN
 python3 tools/check_ce_image.py NK.BIN --json
 python3 tools/pack_ce_boot_image.py NK.BIN CEBOOT.img \
-  --ram-start 0xAC000000 --ram-size 0x800000
+  --ram-start 0xAC000000 --ram-size 0x7F0000
 ```
 
 The packer creates a raw image with a `JCEBOOT1` manifest at LBA 0 and the exact Windows CE `NK.BIN` byte stream from LBA 1. The SH-3 code can parse the manifest, fetch sectors through Companion SDC and stream the MSBIN records into the declared SDRAM window.
 
 The validator checks container structure and per-record checksums; it does not prove that the image contains a usable SH-3 CE kernel, ROMHDR/TOC, or matching BSP/OAL. The packer verifies that the image's load records fit the RAM window you supply. Only use the current Area-3 P2 alias (`0xAC000000`, 8 MiB) when the CE BSP is deliberately configured for that mapping.
 
-**This is not yet an end-to-end CE boot:** the current reset ROM still performs SDRAM bring-up and stops at its PASS/FAIL loop; the new C loader has not yet been called from reset. The raw `CEBOOT.img` must also be exposed as drive A by the FPGA Companion block-image backend.
+**The reset ROM now calls the C loader after SDRAM validation and jumps to the MSBIN entry point if all checks succeed.** The Companion must expose `CEBOOT.img` as drive A. A real Windows CE image/BSP has not yet been supplied or booted, and the FPGA/SDRAM hardware path still needs Gowin P&R and physical validation.
 
 ### Companion mouse wiring
 
