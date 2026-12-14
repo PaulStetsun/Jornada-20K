@@ -56,7 +56,7 @@ REQUIRED_FILES = {
     "rtl/input/jornada_mouse_touch.v",
     "rtl/input/jornada_pen_video_cdc.v",
     "rtl/cpu/hs3/peri/sh7709s_adc.sv",
-    "rtl/cpu/hs3/peri/sh7709s_companion_sdc.sv",
+    "rtl/cpu/hs3/peri/sh7709s_spi_sd.sv",
     "rtl/vendor/gowin_sp/gowin_sp_256x8.v",
     "rtl/video/jornada_vga_timing.v",
     "rtl/video/jornada_test_pattern.v",
