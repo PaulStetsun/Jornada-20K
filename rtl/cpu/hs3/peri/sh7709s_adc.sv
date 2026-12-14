@@ -22,6 +22,8 @@ module sh7709s_adc (
 
     input  wire [9:0]  i_ADC_CHANNEL1,
     input  wire [9:0]  i_ADC_CHANNEL2,
+    input  wire [7:0]  i_SCPT_O,
+    input  wire [7:0]  i_SCPT_OE,
     output wire        o_ADC_REQ
 );
     reg [7:0] adcsr;
@@ -90,8 +92,13 @@ module sh7709s_adc (
                 if (conversion_count == 6'd1) begin
                     case (conversion_channel)
                         3'd0: addra <= 10'd0;
-                        3'd1: addrb <= i_ADC_CHANNEL1;
-                        3'd2: addrc <= i_ADC_CHANNEL2;
+                        // The 620LX driver enables SCPT scan and selects
+                        // each axis before triggering its ADC conversion.
+                        3'd1: addrb <= (i_SCPT_OE[5] && i_SCPT_O[5] &&
+                                       !i_SCPT_O[1]) ? i_ADC_CHANNEL1 : 10'd0;
+                        3'd2: addrc <= (i_SCPT_OE[5] && i_SCPT_O[5] &&
+                                       i_SCPT_O[1] && i_SCPT_OE[0] &&
+                                       !i_SCPT_O[0]) ? i_ADC_CHANNEL2 : 10'd0;
                         3'd3: addrd <= 10'd0;
                         default: ;
                     endcase
