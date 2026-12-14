@@ -68,7 +68,7 @@ class MsBinParserTests(unittest.TestCase):
         image = bytearray(make_msbin([(0x1000, b"abc")], entry=0x1000))
         # Corrupt declared span from 3 bytes to 4 bytes.
         struct.pack_into("<I", image, len(MAGIC) + 4, 4)
-        with self.assertRaisesRegex(ImageFormatError, "header span"):
+        with self.assertRaisesRegex(ImageFormatError, "header image span"):
             parse_msbin(bytes(image))
 
     def test_ram_window_accepts_fitting_image(self):
