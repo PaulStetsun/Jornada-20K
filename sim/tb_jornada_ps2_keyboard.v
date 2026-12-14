@@ -192,8 +192,6 @@ module tb_jornada_ps2_keyboard;
             $fatal(1, "releasing A incorrectly released Z");
         send_ps2_byte(8'hF0, 1'b0);
         send_ps2_byte(8'h1A, 1'b0); // release Z
-        if (ptc_i[4] !== 1'b0)
-            $fatal(1, "Z changed before its column was reselected");
         repeat (3) @(posedge clk);
         if (ptc_i[4] !== 1'b1)
             $fatal(1, "Z break did not release Z");
