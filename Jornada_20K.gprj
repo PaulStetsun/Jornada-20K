@@ -5,7 +5,6 @@
   <Version>5</Version>
   <Device name="GW2AR-18C" pn="GW2AR-LV18QN88C8/I7">gw2ar18c-000</Device>
   <FileList>
-    <File path="rtl/jornada_bringup_top.v" type="file.verilog" enable="1"/>
     <File path="rtl/jornada_sh7709s_top.sv" type="file.verilog" enable="1"/>
     <File path="rtl/boot/jornada_boot_rom.v" type="file.verilog" enable="1"/>
     <File path="rtl/memory/jornada_sh7709s_sdram_clock.v" type="file.verilog" enable="1"/>
