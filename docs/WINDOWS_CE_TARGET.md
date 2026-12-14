@@ -53,6 +53,25 @@ The low-level freestanding SH-3 driver is in `software/ce_bsp/sh7709_sdc.c`. It 
 
 This does **not** mean the onboard microSD electrical SPI host is implemented. The Tang Nano 20K onboard SD socket pins remain safely parked. The Companion firmware, CE block-device wrapper and end-to-end media/filesystem tests are still required.
 
+## Inspecting a candidate Windows CE image
+
+Before attempting a boot, validate the Windows CE `.BIN` container:
+
+```sh
+python3 tools/check_ce_image.py NK.BIN
+python3 tools/check_ce_image.py NK.BIN --json
+```
+
+The checker validates the optional `B000FF\\n` signature/header, the little-endian image address span, every data-record boundary and additive byte checksum, and the mandatory final execution-address record. It can also check all records against a memory window once the CE BSP's actual load addresses are known:
+
+```sh
+python3 tools/check_ce_image.py NK.BIN --ram-start 0xAC000000 --ram-size 0x800000
+```
+
+That address window is the current SH-3 Area-3 P2 SDRAM alias; use it only when the image/BSP is configured for that alias. Do not infer the CE image's expected load addresses from the FPGA's physical SDRAM size alone. The checker deliberately does not claim that a structurally valid file contains a valid CE ROMHDR/TOC, supports SH-3, fits the kernel's runtime allocations, or matches this board's OAL.
+
+The format parser follows the published SRecord description of the Windows CE MSBIN container: `B000FF\\n`, little-endian start/span fields, address/length/checksum/data records, and a final entry-point record. <https://srecord.sourceforge.net/reference-1.65.pdf>
+
 ## Windows CE boot chain still required
 
 A full CE boot is a separate milestone from making the CPU execute a bring-up ROM. The remaining sequence is:
