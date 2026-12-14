@@ -1,4 +1,4 @@
-// SH-3 memory-mapped sector device using the MiSTle FPGA Companion SDC target.
+// SH-3 memory-mapped sector device using MiSTle FPGA Companion SDC target.
 //
 // Register window: P2 alias 0xA4000200..0xA400021F
 //   +0x00 CMD / STATUS   write: 1=read sector, 2=write sector, 3=reset
@@ -7,10 +7,10 @@
 //   +0x18 SECTOR_COUNT
 //   +0x1C DATA           byte/word/long FIFO port (512-byte sector)
 //
-// The 512-byte buffer is a small local RAM. The Companion owns the actual
-// card/file system and exchanges sectors over SPI target 3. This is not an
-// SD-card electrical SPI host; the onboard SD socket remains a separate
-// physical interface for a future native SD driver.
+// Four Gowin 256x8 BSRAM banks hold a 512-byte sector using 128 addresses
+// per bank. The BSC adds one wait state for this synchronous RAM aperture.
+// The Companion owns the card/file system and exchanges sectors over SPI
+// target 3; the onboard SD socket is a separate future native-SD interface.
 module sh7709s_companion_sdc (
     input  wire        i_CLK,
     input  wire        i_RESET,
@@ -23,6 +23,7 @@ module sh7709s_companion_sdc (
     input  wire [31:0] i_REG_WDATA,
     output reg  [31:0] o_REG_RDATA,
 
+    input  wire        i_SPI_CS_N,
     input  wire        i_SPI_STROBE,
     input  wire        i_SPI_START,
     input  wire [7:0]  i_SPI_DATA,
@@ -38,15 +39,22 @@ module sh7709s_companion_sdc (
     reg [31:0] lba;
     reg [7:0]  sector_count;
     reg [8:0]  data_ptr;
-
-    reg [7:0] sector_mem [0:511];
+    reg [8:0]  data_read_ptr;
 
     reg [7:0] spi_command;
     reg [7:0] spi_subcommand;
     reg [7:0] spi_image_id;
     reg [9:0] spi_count;
     reg [8:0] spi_ptr;
+    reg       spi_read_active;
 
+    reg [7:0] ram0_ad, ram1_ad, ram2_ad, ram3_ad;
+    reg [7:0] ram0_din, ram1_din, ram2_din, ram3_din;
+    reg       ram0_wre, ram1_wre, ram2_wre, ram3_wre;
+    wire [7:0] ram0_q, ram1_q, ram2_q, ram3_q;
+    reg [8:0] ram_read_ptr;
+    reg [8:0] write_ptr;
+    reg [1:0] bank_delta;
     integer lane;
 
     function [2:0] access_bytes;
@@ -60,6 +68,121 @@ module sh7709s_companion_sdc (
         end
     endfunction
 
+    function [7:0] bank_read_address;
+        input [8:0] base;
+        input [1:0] bank;
+        reg [1:0] delta;
+        reg [8:0] position;
+        begin
+            delta = bank - base[1:0];
+            position = base + {7'd0, delta};
+            bank_read_address = {1'b0, position[8:2]};
+        end
+    endfunction
+
+    function [7:0] select_bank_byte;
+        input [1:0] bank;
+        input [7:0] q0;
+        input [7:0] q1;
+        input [7:0] q2;
+        input [7:0] q3;
+        begin
+            case (bank)
+                2'd0: select_bank_byte = q0;
+                2'd1: select_bank_byte = q1;
+                2'd2: select_bank_byte = q2;
+                default: select_bank_byte = q3;
+            endcase
+        end
+    endfunction
+
+    // Read addresses advance independently per bank so unaligned 1/2/4
+    // byte accesses can cross a 32-bit RAM word boundary without losing data.
+    always @* begin
+        ram_read_ptr = spi_read_active ? spi_ptr :
+                       ((i_REG_STB && !i_REG_WE && i_REG_ADDR == 8'h1C)
+                        ? data_ptr : data_read_ptr);
+        ram0_ad = bank_read_address(ram_read_ptr, 2'd0);
+        ram1_ad = bank_read_address(ram_read_ptr, 2'd1);
+        ram2_ad = bank_read_address(ram_read_ptr, 2'd2);
+        ram3_ad = bank_read_address(ram_read_ptr, 2'd3);
+        ram0_din = 8'h00;
+        ram1_din = 8'h00;
+        ram2_din = 8'h00;
+        ram3_din = 8'h00;
+        ram0_wre = 1'b0;
+        ram1_wre = 1'b0;
+        ram2_wre = 1'b0;
+        ram3_wre = 1'b0;
+
+        // Companion-to-FPGA writes: one byte per SPI payload.
+        if (i_SPI_STROBE && !i_SPI_START &&
+            ((spi_command == 8'h08 && spi_subcommand == 8'h02 && spi_count >= 10'd2) ||
+             (spi_command == 8'h05 && spi_count >= 10'd4 && spi_count < 10'd516))) begin
+            case (spi_ptr[1:0])
+                2'd0: begin ram0_ad = {1'b0, spi_ptr[8:2]}; ram0_din = i_SPI_DATA; ram0_wre = 1'b1; end
+                2'd1: begin ram1_ad = {1'b0, spi_ptr[8:2]}; ram1_din = i_SPI_DATA; ram1_wre = 1'b1; end
+                2'd2: begin ram2_ad = {1'b0, spi_ptr[8:2]}; ram2_din = i_SPI_DATA; ram2_wre = 1'b1; end
+                2'd3: begin ram3_ad = {1'b0, spi_ptr[8:2]}; ram3_din = i_SPI_DATA; ram3_wre = 1'b1; end
+            endcase
+        end else if (i_REG_STB && i_REG_WE && i_REG_ADDR == 8'h1C) begin
+            // CPU-to-FPGA writes: one bank write per byte lane.
+            for (lane = 0; lane < 4; lane = lane + 1) begin
+                if (lane < access_bytes(i_REG_SIZE)) begin
+                    write_ptr = data_ptr + lane;
+                    case (write_ptr[1:0])
+                        2'd0: begin
+                            ram0_ad = {1'b0, write_ptr[8:2]};
+                            ram0_din = i_REG_WDATA[lane*8 +: 8];
+                            ram0_wre = 1'b1;
+                        end
+                        2'd1: begin
+                            ram1_ad = {1'b0, write_ptr[8:2]};
+                            ram1_din = i_REG_WDATA[lane*8 +: 8];
+                            ram1_wre = 1'b1;
+                        end
+                        2'd2: begin
+                            ram2_ad = {1'b0, write_ptr[8:2]};
+                            ram2_din = i_REG_WDATA[lane*8 +: 8];
+                            ram2_wre = 1'b1;
+                        end
+                        2'd3: begin
+                            ram3_ad = {1'b0, write_ptr[8:2]};
+                            ram3_din = i_REG_WDATA[lane*8 +: 8];
+                            ram3_wre = 1'b1;
+                        end
+                    endcase
+                end
+            end
+        end
+    end
+
+    Gowin_SP_256x8 u_sector_bank0 (
+        .dout(ram0_q), .clk(i_CLK), .oce(1'b1), .ce(1'b1),
+        .reset(i_RESET), .wre(ram0_wre), .ad(ram0_ad), .din(ram0_din)
+    );
+    Gowin_SP_256x8 u_sector_bank1 (
+        .dout(ram1_q), .clk(i_CLK), .oce(1'b1), .ce(1'b1),
+        .reset(i_RESET), .wre(ram1_wre), .ad(ram1_ad), .din(ram1_din)
+    );
+    Gowin_SP_256x8 u_sector_bank2 (
+        .dout(ram2_q), .clk(i_CLK), .oce(1'b1), .ce(1'b1),
+        .reset(i_RESET), .wre(ram2_wre), .ad(ram2_ad), .din(ram2_din)
+    );
+    Gowin_SP_256x8 u_sector_bank3 (
+        .dout(ram3_q), .clk(i_CLK), .oce(1'b1), .ce(1'b1),
+        .reset(i_RESET), .wre(ram3_wre), .ad(ram3_ad), .din(ram3_din)
+    );
+
+    wire [31:0] sector_read_data = {
+        select_bank_byte(data_read_ptr[1:0] + 2'd3, ram0_q, ram1_q, ram2_q, ram3_q),
+        select_bank_byte(data_read_ptr[1:0] + 2'd2, ram0_q, ram1_q, ram2_q, ram3_q),
+        select_bank_byte(data_read_ptr[1:0] + 2'd1, ram0_q, ram1_q, ram2_q, ram3_q),
+        select_bank_byte(data_read_ptr[1:0], ram0_q, ram1_q, ram2_q, ram3_q)
+    };
+    wire [7:0] spi_read_byte =
+        select_bank_byte(spi_ptr[1:0], ram0_q, ram1_q, ram2_q, ram3_q);
+
     always @* begin
         o_REG_RDATA = 32'h0000_0000;
         case (i_REG_ADDR)
@@ -71,12 +194,7 @@ module sh7709s_companion_sdc (
             8'h10: o_REG_RDATA = {24'd0, lba[23:16]};
             8'h14: o_REG_RDATA = {24'd0, lba[31:24]};
             8'h18: o_REG_RDATA = {24'd0, sector_count};
-            8'h1C: begin
-                o_REG_RDATA[7:0]   = sector_mem[data_ptr];
-                o_REG_RDATA[15:8]  = sector_mem[(data_ptr + 9'd1) & 9'h1FF];
-                o_REG_RDATA[23:16] = sector_mem[(data_ptr + 9'd2) & 9'h1FF];
-                o_REG_RDATA[31:24] = sector_mem[(data_ptr + 9'd3) & 9'h1FF];
-            end
+            8'h1C: o_REG_RDATA = sector_read_data;
             default: o_REG_RDATA = 32'h0000_0000;
         endcase
     end
@@ -92,79 +210,64 @@ module sh7709s_companion_sdc (
             lba             <= 32'd0;
             sector_count    <= 8'd1;
             data_ptr        <= 9'd0;
+            data_read_ptr   <= 9'd0;
             spi_command     <= 8'd0;
             spi_subcommand  <= 8'd0;
             spi_image_id    <= 8'd0;
             spi_count       <= 10'd0;
             spi_ptr         <= 9'd0;
+            spi_read_active <= 1'b0;
             o_SPI_DATA      <= 8'h00;
             o_SPI_IRQ_N     <= 1'b1;
         end else if (i_CEN) begin
-            // SH-3 register interface. The bus bridge has already right-
-            // justified byte/word payloads in i_REG_WDATA.
+            if (i_SPI_CS_N)
+                spi_read_active <= 1'b0;
+
             if (i_REG_STB && i_REG_WE) begin
                 case (i_REG_ADDR)
                     8'h00: begin
                         case (i_REG_WDATA[7:0])
                             8'h01: begin
-                                busy            <= 1'b1;
-                                drq             <= 1'b0;
-                                error           <= 1'b0;
-                                is_write        <= 1'b0;
-                                pending_request <= 1'b1;
-                                data_ptr        <= 9'd0;
-                                o_SPI_IRQ_N     <= 1'b0;
+                                busy <= 1'b1; drq <= 1'b0; error <= 1'b0;
+                                is_write <= 1'b0; pending_request <= 1'b1;
+                                data_ptr <= 9'd0; o_SPI_IRQ_N <= 1'b0;
                             end
                             8'h02: begin
-                                busy            <= 1'b1;
-                                drq             <= 1'b0;
-                                error           <= 1'b0;
-                                is_write        <= 1'b1;
-                                pending_request <= 1'b1;
-                                data_ptr        <= 9'd0;
-                                o_SPI_IRQ_N     <= 1'b0;
+                                busy <= 1'b1; drq <= 1'b0; error <= 1'b0;
+                                is_write <= 1'b1; pending_request <= 1'b1;
+                                data_ptr <= 9'd0; o_SPI_IRQ_N <= 1'b0;
                             end
                             8'h03: begin
-                                busy            <= 1'b0;
-                                drq             <= 1'b0;
-                                error           <= 1'b0;
-                                is_write        <= 1'b0;
-                                pending_request <= 1'b0;
-                                data_ptr        <= 9'd0;
-                                o_SPI_IRQ_N     <= 1'b1;
+                                busy <= 1'b0; drq <= 1'b0; error <= 1'b0;
+                                is_write <= 1'b0; pending_request <= 1'b0;
+                                data_ptr <= 9'd0; o_SPI_IRQ_N <= 1'b1;
                             end
                             default: ;
                         endcase
                     end
                     8'h04: select_drive <= i_REG_WDATA[0];
-                    8'h08: lba[7:0]     <= i_REG_WDATA[7:0];
-                    8'h0C: lba[15:8]    <= i_REG_WDATA[7:0];
-                    8'h10: lba[23:16]   <= i_REG_WDATA[7:0];
-                    8'h14: lba[31:24]   <= i_REG_WDATA[7:0];
+                    8'h08: lba[7:0] <= i_REG_WDATA[7:0];
+                    8'h0C: lba[15:8] <= i_REG_WDATA[7:0];
+                    8'h10: lba[23:16] <= i_REG_WDATA[7:0];
+                    8'h14: lba[31:24] <= i_REG_WDATA[7:0];
                     8'h18: sector_count <= i_REG_WDATA[7:0];
-                    8'h1C: begin
-                        for (lane = 0; lane < 4; lane = lane + 1)
-                            if (lane < access_bytes(i_REG_SIZE))
-                                sector_mem[(data_ptr + lane) & 9'h1FF] <=
-                                    i_REG_WDATA[lane*8 +: 8];
-                        data_ptr <= data_ptr + access_bytes(i_REG_SIZE);
-                    end
+                    8'h1C: data_ptr <= data_ptr + access_bytes(i_REG_SIZE);
                     default: ;
                 endcase
             end else if (i_REG_STB && !i_REG_WE && i_REG_ADDR == 8'h1C) begin
+                data_read_ptr <= data_ptr;
                 data_ptr <= data_ptr + access_bytes(i_REG_SIZE);
             end
 
-            // FPGA Companion SDC target 3 packet parser. Target select byte
-            // is consumed by mcu_spi; this block receives command/payload.
             if (i_SPI_STROBE) begin
                 if (i_SPI_START) begin
                     spi_command <= i_SPI_DATA;
                     spi_count   <= 10'd0;
                     spi_ptr     <= 9'd0;
+                    spi_read_active <= (i_SPI_DATA == 8'h03);
                     case (i_SPI_DATA)
-                        8'h01: o_SPI_DATA <= 8'h80; // SDC status
-                        8'h08: o_SPI_DATA <= 8'h80; // image/sector transfer
+                        8'h01: o_SPI_DATA <= 8'h80;
+                        8'h08: o_SPI_DATA <= 8'h80;
                         default: o_SPI_DATA <= 8'h00;
                     endcase
                 end else begin
@@ -178,7 +281,7 @@ module sh7709s_companion_sdc (
                                 10'd2: o_SPI_DATA <= lba[23:16];
                                 10'd3: o_SPI_DATA <= lba[15:8];
                                 10'd4: begin
-                                    o_SPI_DATA  <= lba[7:0];
+                                    o_SPI_DATA <= lba[7:0];
                                     o_SPI_IRQ_N <= 1'b1;
                                 end
                                 default: o_SPI_DATA <= 8'h00;
@@ -193,21 +296,15 @@ module sh7709s_companion_sdc (
                                 o_SPI_DATA <= 8'h80;
                                 spi_ptr <= 9'd0;
                                 if (spi_subcommand == 8'hEE) begin
-                                    busy <= 1'b0;
-                                    drq <= 1'b0;
-                                    error <= 1'b1;
-                                    pending_request <= 1'b0;
-                                    o_SPI_IRQ_N <= 1'b1;
+                                    busy <= 1'b0; drq <= 1'b0; error <= 1'b1;
+                                    pending_request <= 1'b0; o_SPI_IRQ_N <= 1'b1;
                                 end
                             end else if (spi_subcommand == 8'h02) begin
-                                sector_mem[spi_ptr] <= i_SPI_DATA;
                                 o_SPI_DATA <= 8'h00;
                                 spi_ptr <= spi_ptr + 9'd1;
                                 if (spi_ptr == 9'd511) begin
-                                    busy <= 1'b0;
-                                    drq <= 1'b1;
-                                    pending_request <= 1'b0;
-                                    data_ptr <= 9'd0;
+                                    busy <= 1'b0; drq <= 1'b1;
+                                    pending_request <= 1'b0; data_ptr <= 9'd0;
                                     o_SPI_IRQ_N <= 1'b1;
                                 end
                             end else begin
@@ -221,13 +318,11 @@ module sh7709s_companion_sdc (
                             end else if (spi_count == 10'd4) begin
                                 o_SPI_DATA <= 8'h00;
                             end else if (spi_count < 10'd517) begin
-                                o_SPI_DATA <= sector_mem[spi_ptr];
+                                o_SPI_DATA <= spi_read_byte;
                                 spi_ptr <= spi_ptr + 9'd1;
                                 if (spi_count == 10'd516) begin
-                                    busy <= 1'b0;
-                                    drq <= 1'b1;
-                                    pending_request <= 1'b0;
-                                    o_SPI_IRQ_N <= 1'b1;
+                                    busy <= 1'b0; drq <= 1'b1;
+                                    pending_request <= 1'b0; o_SPI_IRQ_N <= 1'b1;
                                 end
                             end else begin
                                 o_SPI_DATA <= 8'h00;
@@ -238,14 +333,11 @@ module sh7709s_companion_sdc (
                                 o_SPI_DATA <= 8'h00;
                                 spi_ptr <= 9'd0;
                             end else if (spi_count < 10'd516) begin
-                                sector_mem[spi_ptr] <= i_SPI_DATA;
                                 spi_ptr <= spi_ptr + 9'd1;
                                 o_SPI_DATA <= 8'h00;
                                 if (spi_ptr == 9'd511) begin
-                                    busy <= 1'b0;
-                                    drq <= 1'b1;
-                                    pending_request <= 1'b0;
-                                    data_ptr <= 9'd0;
+                                    busy <= 1'b0; drq <= 1'b1;
+                                    pending_request <= 1'b0; data_ptr <= 9'd0;
                                     o_SPI_IRQ_N <= 1'b1;
                                 end
                             end else begin
@@ -259,7 +351,5 @@ module sh7709s_companion_sdc (
         end
     end
 
-    // spi_image_id is part of the companion protocol state. Keep it visible
-    // to synthesis as a used status bit rather than a floating debug field.
     wire unused_image_id = ^spi_image_id;
 endmodule
