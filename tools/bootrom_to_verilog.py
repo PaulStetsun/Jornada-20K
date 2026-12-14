@@ -33,8 +33,11 @@ def main() -> None:
         "    always @* begin",
         "        case (address[10:2])",
     ]
+    # Zero-filled .org gaps are not executable or read by the boot program.
+    # Omit them so synthesis does not waste LUTs storing padding as ROM data.
     for index, word in enumerate(words):
-        out.append("            9'd{}: data = 32'h{:08X};".format(index, word))
+        if word != 0:
+            out.append("            9'd{}: data = 32'h{:08X};".format(index, word))
     out += [
         "            default: data = 32'h0009_0009; // SH-3 NOP fill",
         "        endcase",
