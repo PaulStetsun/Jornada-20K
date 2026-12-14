@@ -164,6 +164,12 @@ module HS3 #(
     input   wire    [7:0]   i_SCPT_I,
     input   wire    [9:0]   i_ADC_CHANNEL1,   // Jornada touch Y channel
     input   wire    [9:0]   i_ADC_CHANNEL2,   // Jornada touch X channel
+    input   wire            i_COMPANION_SDC_CSN,
+    input   wire            i_COMPANION_SDC_STROBE,
+    input   wire            i_COMPANION_SDC_START,
+    input   wire    [7:0]   i_COMPANION_SDC_DATA,
+    output  wire    [7:0]   o_COMPANION_SDC_DATA,
+    output  wire            o_COMPANION_SDC_IRQ_N,
     output  wire    [7:0]   o_SCPT_O,
     output  wire    [7:0]   o_SCPT_OE,
     output  wire    [7:0]   o_SCPT_PU
@@ -213,6 +219,7 @@ IBus_2          PBUS1_RTC();        //Peripheral bus 1: BSC -> rtc      (0xFFFFF
 IBus_2          PBUS2_ADC();        //Peripheral bus 2: BSC -> ADC      (0x04000080-09F)
 IBus_2          PBUS2_PORT();       //Peripheral bus 2: BSC -> ioport   (0x04000100-137)
 IBus_2          PBUS2_DMAC();       //Peripheral bus 2: BSC -> dmac     (0x04000020-77)
+IBus_2          PBUS2_SDC();        //Project extension: Companion SDC (0x04000200-21F)
 
 wire            dmac_hold;          //DMAC transfer-unit / burst bus hold
 //transaction-port EREQ launch package: cache tracker -> arb mux -> BSC cone
@@ -299,6 +306,7 @@ bsc #(
     .REG_ADC                (PBUS2_ADC                  ),
     .REG_PORT               (PBUS2_PORT                 ),
     .REG_DMAC               (PBUS2_DMAC                 ),
+    .REG_SDC                (PBUS2_SDC                  ),
 
     .o_MEM_REQ              (o_MEM_REQ                  ),
     .o_MEM_WR               (o_MEM_WR                   ),
@@ -579,6 +587,24 @@ assign  o_PTD_OE = {pd_fn[7] | ptd_oe_port[7],
                     ptd_oe_port[4:2],
                     pd_fn[1] | ptd_oe_port[1],
                     pd_fn[0] | ptd_oe_port[0]};
+
+sh7709s_companion_sdc u_companion_sdc (
+    .i_CLK                  (i_CLK                      ),
+    .i_RESET                (!rst_por_n                 ),
+    .i_CEN                  (cen                        ),
+    .i_REG_STB              (PBUS2_SDC.stb              ),
+    .i_REG_WE               (PBUS2_SDC.we               ),
+    .i_REG_SIZE             (PBUS2_SDC.size             ),
+    .i_REG_ADDR             (PBUS2_SDC.addr             ),
+    .i_REG_WDATA            (PBUS2_SDC.wdata            ),
+    .o_REG_RDATA            (PBUS2_SDC.rdata            ),
+    .i_SPI_CS_N             (i_COMPANION_SDC_CSN        ),
+    .i_SPI_STROBE           (i_COMPANION_SDC_STROBE     ),
+    .i_SPI_START            (i_COMPANION_SDC_START      ),
+    .i_SPI_DATA             (i_COMPANION_SDC_DATA       ),
+    .o_SPI_DATA             (o_COMPANION_SDC_DATA       ),
+    .o_SPI_IRQ_N            (o_COMPANION_SDC_IRQ_N      )
+);
 
 sh7709s_adc u_adc (
     .i_CLK                  (i_CLK                      ),
