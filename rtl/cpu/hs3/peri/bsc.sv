@@ -1301,7 +1301,8 @@ assign  o_MEM_WDATA = mon_wdata_q;
     wedge the bus; the slaves keep their own reset rules.
 */
 
-localparam logic [1:0] P_IDLE = 2'd0, P_ACC = 2'd1, P_RSP = 2'd2;
+localparam logic [1:0] P_IDLE = 2'd0, P_ACC = 2'd1, P_RSP = 2'd2,
+                       P_SDC_WAIT = 2'd3; // synchronous sector BSRAM read latency
 localparam logic [2:0] PW_TMU = 3'd0, PW_RTC = 3'd1, PW_PRT = 3'd2,
                        PW_DMA = 3'd3, PW_ADC = 3'd4, PW_SDC = 3'd5;
 
@@ -1370,7 +1371,17 @@ always_ff @(posedge i_CLK or negedge i_RST_n) begin
                     pbs_state   <= P_ACC;
                 end
             end
-            P_ACC: begin                                        //slave strobe: sample the read
+            P_ACC: begin                                        //slave strobe
+                if (pbs_win_q == PW_SDC) begin
+                    // Gowin single-port BSRAM has synchronous read data.
+                    // Wait one additional core cycle before sampling it.
+                    pbs_state <= P_SDC_WAIT;
+                end else begin
+                    pbs_rdata_q <= pbs_rdata_rep;
+                    pbs_state   <= P_RSP;
+                end
+            end
+            P_SDC_WAIT: begin
                 pbs_rdata_q <= pbs_rdata_rep;
                 pbs_state   <= P_RSP;
             end
