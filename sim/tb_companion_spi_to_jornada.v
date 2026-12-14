@@ -112,6 +112,15 @@ module tb_companion_spi_to_jornada;
     integer bit_index;
     integer timeout_count;
 
+    reg ready_seen;
+    initial ready_seen = 1'b0;
+    always @(posedge clk) begin
+        if (u_spi.spi_data_in_readyD[1] ^ u_spi.spi_data_in_readyD[0]) begin
+            $display("SPI BYTE raw=%02h cnt=%0d target=%02h time=%0t",
+                     u_spi.spi_data_in, u_spi.spi_in_cnt, u_spi.spi_target, $time);
+        end
+    end
+
     // Companion SPI is mode 1: FPGA samples host data on SCK falling edge.
     task send_spi_byte;
         input [7:0] value;
