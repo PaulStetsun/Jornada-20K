@@ -187,7 +187,7 @@ module sh7709s_mmu (
 
                 if (tag_match && !hit) begin
                     hit = 1'b1;
-                    selected_way = comb_way;
+                    selected_way = comb_way[1:0];
                     hit_v = tlb_v[comb_slot];
                     hit_ppn = tlb_ppn[comb_slot];
                     hit_pr = tlb_pr[comb_slot];
