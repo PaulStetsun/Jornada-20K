@@ -1,4 +1,6 @@
 name: RTL smoke test
+permissions:
+  contents: write
 on:
   push:
   pull_request:
@@ -16,6 +18,16 @@ jobs:
           test -s rtl/boot/jornada_boot_rom.v
           test -s bootrom/jornada_boot.dis
           python3 -c 'from pathlib import Path; p=Path("rtl/boot/jornada_boot_rom.v"); assert p.stat().st_size < 65536, "boot ROM Verilog unexpectedly large"'
+      - name: Commit generated boot ROM to main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rtl/boot/jornada_boot_rom.v
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate SH7709 bring-up boot ROM"
+            git push
+          fi
       - name: Upload generated boot ROM
         uses: actions/upload-artifact@v4
         with:
