@@ -26,7 +26,7 @@ module tb_jornada_boot_rom;
             $fatal(1, "BCR2 signature mismatch: %h", data);
         address = 26'h00007E8;
         #1;
-        if (data !== 32'h0000523C)
+        if (data !== 32'h0000563C)
             $fatal(1, "MCR signature mismatch: %h", data);
         address = 26'h00007EC;
         #1;
