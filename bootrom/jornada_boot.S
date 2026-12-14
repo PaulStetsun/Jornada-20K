@@ -14,9 +14,9 @@
         .global _start
 _start:
         /* Extra power-on idle margin. */
-        mov     #255, r2
+        mov     #127, r2
 .Lpower_outer:
-        mov     #255, r3
+        mov     #127, r3
 .Lpower_inner:
         dt      r3
         bf      .Lpower_inner
@@ -67,9 +67,9 @@ _start:
          * Allow at least eight startup auto-refresh cycles before MRS.
          * This nested delay is intentionally much longer than 100 us.
          */
-        mov     #255, r2
+        mov     #127, r2
 .Lrefresh_outer:
-        mov     #255, r3
+        mov     #127, r3
 .Lrefresh_inner:
         dt      r3
         bf      .Lrefresh_inner
