@@ -23,7 +23,7 @@ def make_msbin():
 class CEBOOTImageTests(unittest.TestCase):
     def test_manifest_and_sector_layout(self):
         msbin = make_msbin()
-        packed = build_boot_image(msbin, 0xAC000000, 0x800000)
+        packed = build_boot_image(msbin, 0xAC000000, 0x7F0000)
         self.assertEqual(len(packed) % SECTOR_SIZE, 0)
         self.assertEqual(packed[:8], MANIFEST_MAGIC)
         version, image_lba, file_size, ram_start, ram_size, checksum = (
@@ -33,7 +33,7 @@ class CEBOOTImageTests(unittest.TestCase):
         self.assertEqual(image_lba, IMAGE_LBA)
         self.assertEqual(file_size, len(msbin))
         self.assertEqual(ram_start, 0xAC000000)
-        self.assertEqual(ram_size, 0x800000)
+        self.assertEqual(ram_size, 0x7F0000)
         self.assertEqual(checksum, sum(packed[:28]) & 0xFFFFFFFF)
         self.assertEqual(packed[SECTOR_SIZE:SECTOR_SIZE + len(msbin)], msbin)
         self.assertEqual(
