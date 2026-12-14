@@ -28,7 +28,7 @@ Static preflight and Verilator lint do not replace vendor synthesis/P&R. Gowin s
 | DAT1 pull-up control | 80 | `spi_pup[0]`, held high |
 | DAT2 pull-up control | 85 | `spi_pup[1]`, held high |
 
-Insert the card into the Tang Nano 20K's onboard microSD slot. The firmware uses SPI mode 0, starts at a slow clock and increases the rate after card initialization.
+Insert the card into the Tang Nano 20K's onboard microSD slot. The firmware uses SPI mode 0: it starts at 337.5 kHz (64.8 MHz clock, divider 95) and switches to 10.8 MHz (divider 2) after the card initializes.
 
 **The boot card is a raw image, not a FAT volume.** Create `CEBOOT.img` from a valid SH-3 B000FF/MSBIN `NK.BIN` using the commands in `docs/WINDOWS_CE_TARGET.md`, then write that image directly to the card with a raw-disk imaging tool. This overwrites the card contents. Do not merely copy the image file to a formatted filesystem.
 
