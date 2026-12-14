@@ -4,7 +4,9 @@
 //   * Native HyperSquid3 SH7709S CPU + BSC
 //   * BSC native SDRAM signals, with PLL-phase-shifted SDRAM clock, wired to the Tang Nano 20K
 //   * 640x480 HDMI test raster with a centred Jornada 640x240 panel area
-//   * RP2040 FPGA Companion mouse packet -> logical pen coordinates
+//   * RP2040 FPGA Companion HID keyboard -> Jornada keyboard matrix
+//   * RP2040 FPGA Companion mouse -> SH7709 ADC touch-panel channels + HDMI cursor
+//   * Direct PS/2 keyboard input retained as a second keyboard source
 //
 // The area-0 read source is the generated SH-3 SDRAM bring-up ROM. It
 // configures the BSC, validates selected SDRAM addresses/lanes and parks at
@@ -201,13 +203,40 @@ module jornada_sh7709s_top #(
     wire mem_de, mem_rsp_ready;
     wire [31:0] mem_wdata;
 
-    // Jornada 620LX keyboard input: PS/2 Set-2 is translated into the
-    // original 8x16 matrix sensed on PTC/PTF while SH7709 scans PD/PE.
+    // Jornada keyboard input: both direct PS/2 and Companion HID close
+    // contacts in the same original 8x16 matrix sensed on PTC/PTF.
     wire [7:0] ptd_o, ptd_oe, pte_o, pte_oe;
     wire [7:0] ptc_keyboard_i, ptf_keyboard_i;
+    wire [7:0] ptc_ps2_i, ptf_ps2_i;
+    wire [7:0] ptc_hid_i, ptf_hid_i;
     wire keyboard_activity, keyboard_frame_error;
+    wire companion_keyboard_activity;
 
-    jornada_ps2_keyboard u_keyboard (
+    // Companion SPI is clocked in the SH7709 domain so key transitions,
+    // matrix scanning and touch ADC state do not cross clock domains.
+    wire spi_sys_strobe, spi_hid_strobe, spi_osd_strobe, spi_sdc_strobe;
+    wire spi_start;
+    wire [7:0] spi_sys_din, spi_hid_din, spi_osd_din, spi_sdc_din;
+    wire [7:0] spi_dout;
+    wire spi_activity;
+
+    // Logical Jornada panel coordinates and SH7709 ADC equivalents.
+    wire [9:0] pen_x, pen_x_video;
+    wire [7:0] pen_y, pen_y_video;
+    wire pen_down, pen_down_video;
+    wire [10:0] pen_x_ext = {1'b0, pen_x};
+    wire [10:0] pen_y_ext = {3'b000, pen_y};
+    wire [10:0] adc_x_scaled = pen_x_ext + (pen_x_ext >> 2) +
+                               (pen_x_ext >> 3) + (pen_x_ext >> 5) +
+                               (pen_x_ext >> 6);
+    wire [10:0] adc_y_scaled = (pen_y_ext << 1) + pen_y_ext +
+                               (pen_y_ext >> 2) + (pen_y_ext >> 3) +
+                               (pen_y_ext >> 4);
+    wire [9:0] adc_channel1 = 10'd80 + adc_y_scaled[9:0]; // Y
+    wire [9:0] adc_channel2 = 10'd38 + adc_x_scaled[9:0]; // X
+    wire [7:0] pth_inputs = {4'hF, pen_down, 3'h7}; // PTH3 = pen-down input
+
+    jornada_ps2_keyboard u_keyboard_ps2 (
         .clk(clk_core),
         .reset(reset),
         .ps2_clk(ps2_kb_clk),
@@ -216,11 +245,30 @@ module jornada_sh7709s_top #(
         .ptd_oe(ptd_oe),
         .pte_o(pte_o),
         .pte_oe(pte_oe),
-        .ptc_i(ptc_keyboard_i),
-        .ptf_i(ptf_keyboard_i),
+        .ptc_i(ptc_ps2_i),
+        .ptf_i(ptf_ps2_i),
         .key_activity(keyboard_activity),
         .frame_error(keyboard_frame_error)
     );
+
+    jornada_companion_keyboard u_keyboard_companion (
+        .clk(clk_core),
+        .reset(reset),
+        .data_strobe(spi_hid_strobe),
+        .data_start(spi_start),
+        .data_in(spi_dout),
+        .ptd_o(ptd_o),
+        .ptd_oe(ptd_oe),
+        .pte_o(pte_o),
+        .pte_oe(pte_oe),
+        .ptc_i(ptc_hid_i),
+        .ptf_i(ptf_hid_i),
+        .key_activity(companion_keyboard_activity)
+    );
+
+    // Both keyboard sources are active-low row drivers.
+    assign ptc_keyboard_i = ptc_ps2_i & ptc_hid_i;
+    assign ptf_keyboard_i = ptf_ps2_i & ptf_hid_i;
 
     HS3 #(
         .RESET_PC(RESET_PC),
@@ -236,6 +284,8 @@ module jornada_sh7709s_top #(
         .o_CKIO_PCEN(bsc_ckio_pcen),
         .o_CKIO_NCEN(bsc_ckio_ncen),
         .i_EXTAL2(rtc_clk),
+        .i_ADC_CHANNEL1(adc_channel1),
+        .i_ADC_CHANNEL2(adc_channel2),
 
         .o_A(bsc_a),
         .o_D_O(bsc_d_o),
@@ -306,7 +356,7 @@ module jornada_sh7709s_top #(
         .o_PTF_PU(),
         .i_PTG_I(8'hFF),
         .o_PTG_PU(),
-        .i_PTH_I(8'hFF),
+        .i_PTH_I(pth_inputs),
         .o_PTH_O(), .o_PTH_OE(), .o_PTH_PU(),
         .i_PTJ_I(8'hFF),
         .o_PTJ_O(), .o_PTJ_OE(), .o_PTJ_PU(),
@@ -320,19 +370,13 @@ module jornada_sh7709s_top #(
     // ---------------------------------------------------------------------
     // Companion mouse -> Jornada pen input
     // ---------------------------------------------------------------------
-    wire spi_sys_strobe, spi_hid_strobe, spi_osd_strobe, spi_sdc_strobe;
-    wire spi_start;
-    wire [7:0] spi_sys_din, spi_hid_din, spi_osd_din, spi_sdc_din;
-    wire [7:0] spi_dout;
-    wire spi_activity;
-
     assign spi_sys_din = 8'h00;
     assign spi_osd_din = 8'h00;
     assign spi_sdc_din = 8'h00;
     assign spi_hid_din = 8'h00;
 
     mcu_spi u_companion_spi (
-        .clk(clk_pixel),
+        .clk(clk_core),
         .reset(reset),
         .spi_io_ss(mcu_spi_csn),
         .spi_io_clk(mcu_spi_sck),
@@ -356,7 +400,7 @@ module jornada_sh7709s_top #(
     wire [2:0] mouse_buttons;
     wire signed [8:0] mouse_dx, mouse_dy;
     jornada_companion_mouse u_mouse_packet (
-        .clk(clk_pixel),
+        .clk(clk_core),
         .reset(reset),
         .data_strobe(spi_hid_strobe),
         .data_start(spi_start),
@@ -367,11 +411,8 @@ module jornada_sh7709s_top #(
         .dy(mouse_dy)
     );
 
-    wire [9:0] pen_x;
-    wire [7:0] pen_y;
-    wire pen_down;
     jornada_mouse_touch u_touch (
-        .clk(clk_pixel),
+        .clk(clk_core),
         .reset(reset),
         .event_strobe(mouse_event),
         .buttons(mouse_buttons),
@@ -380,6 +421,27 @@ module jornada_sh7709s_top #(
         .pen_x(pen_x),
         .pen_y(pen_y),
         .pen_down(pen_down)
+    );
+
+    // Transfer the stable pen coordinate pair into the HDMI pixel domain.
+    // Delay the event one source clock so touch coordinates have updated.
+    reg pen_update_q;
+    always @(posedge clk_core or posedge reset) begin
+        if (reset) pen_update_q <= 1'b0;
+        else pen_update_q <= mouse_event;
+    end
+
+    jornada_pen_video_cdc u_pen_video_cdc (
+        .clk_source(clk_core),
+        .clk_video(clk_pixel),
+        .reset(reset),
+        .source_update(pen_update_q),
+        .source_x(pen_x),
+        .source_y(pen_y),
+        .source_down(pen_down),
+        .video_x(pen_x_video),
+        .video_y(pen_y_video),
+        .video_down(pen_down_video)
     );
 
     // ---------------------------------------------------------------------
@@ -401,7 +463,7 @@ module jornada_sh7709s_top #(
     wire [7:0] red, green, blue;
     jornada_test_pattern u_pattern (
         .x(x), .y(y[8:0]), .active(active), .panel_active(panel_active),
-        .pen_x(pen_x), .pen_y(pen_y),
+        .pen_x(pen_x_video), .pen_y(pen_y_video),
         .red(red), .green(green), .blue(blue)
     );
 
@@ -481,7 +543,8 @@ module jornada_sh7709s_top #(
     assign LED[1] = ~boot_fail_seen;
     assign LED[2] = bsc_cs3_n;
     assign LED[3] = bsc_ras3l_n;
-    assign LED[4] = ~(spi_activity | keyboard_activity | keyboard_frame_error);
+    assign LED[4] = ~(spi_activity | keyboard_activity | keyboard_frame_error |
+                      companion_keyboard_activity);
     assign LED[5] = ~pen_down;
 
 endmodule
