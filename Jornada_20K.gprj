@@ -10,10 +10,10 @@
     <File path="rtl/video/jornada_test_pattern.v" type="file.verilog" enable="1"/>
     <File path="rtl/input/jornada_companion_mouse.v" type="file.verilog" enable="1"/>
     <File path="rtl/input/jornada_mouse_touch.v" type="file.verilog" enable="1"/>
-    <File path="rtl/vendor/gowin_rpll2.v" type="file.verilog" enable="1"/>
-    <File path="rtl/vendor/gowin_clkdiv.v" type="file.verilog" enable="1"/>
-    <File path="rtl/vendor/svo_tmds.v" type="file.verilog" enable="1"/>
-    <File path="rtl/vendor/svo_defines.vh" type="file.verilog" enable="1"/>
+    <File path="rtl/vendor/gowin_rpll/gowin_rpll2.v" type="file.verilog" enable="1"/>
+    <File path="rtl/vendor/gowin_clkdiv/gowin_clkdiv.v" type="file.verilog" enable="1"/>
+    <File path="rtl/vendor/hdmi/svo_tmds.v" type="file.verilog" enable="1"/>
+    <File path="rtl/vendor/hdmi/svo_defines.vh" type="file.verilog" enable="1"/>
     <File path="sim/tb_jornada_smoke.v" type="file.verilog" enable="1"/>
     <File path="constraints/Jornada_20K.cst" type="file.cst" enable="1"/>
   </FileList>
