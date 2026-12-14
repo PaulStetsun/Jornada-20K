@@ -24,7 +24,7 @@ The selected reference is the **HP Jornada 620LX**, not the Jornada 720.
 
 The memory sizes are **not equivalent**: the original 620LX has 16 MiB, while the Tang Nano 20K has 8 MiB. A stock Jornada ROM must not be assumed to work with this smaller physical memory. A realistic CE target will need a custom Windows CE BSP/OAL configured for the available map, or additional RAM hardware.
 
-More details and the known platform map are in [docs/PLATFORM_620LX.md](docs/PLATFORM_620LX.md).
+More details and the known platform map are in [docs/PLATFORM_620LX.md](docs/PLATFORM_620LX.md). The PS/2 matrix design is described in [docs/INPUT_620LX.md](docs/INPUT_620LX.md), and the first physical build/test procedure is in [docs/HARDWARE_BRINGUP.md](docs/HARDWARE_BRINGUP.md).
 
 ## Current RTL
 
