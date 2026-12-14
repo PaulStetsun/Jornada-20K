@@ -6,7 +6,7 @@ The long-term goal is to run Windows CE on a recreated Jornada-class SoC impleme
 
 The 620LX's native 640×240 screen is **8:3**, not 16:9. This target was selected for SH7709/CE platform compatibility. HDMI output scaling can change the presentation, but a native 16:9 guest display mode would require a different display driver/BSP and must not distort the original 640×240 mode.
 
-> **Current state:** the SH7709-family CPU core, MMU path, board-level HDMI test raster, Companion mouse input, PS/2 keyboard-to-matrix bridge and several simulation tests are in the repository. The current top still uses a temporary NOP ROM source. It does **not** boot Windows CE, and the SDRAM path has not yet been proven by read/write testing on the physical board.
+> **Current state:** the SH7709-family CPU core, MMU path, HDMI test raster, Companion mouse input, PS/2 keyboard-to-matrix bridge and a generated SH-3 bring-up ROM are in the repository. The ROM configures the BSC/SDRAM and tests selected memory boundaries, then parks at a PASS or FAIL loop. It does **not** boot Windows CE, and the SDRAM path has not yet been proven by read/write testing on the physical board.
 
 ## Target platform
 
@@ -32,7 +32,7 @@ More details and the known platform map are in [docs/PLATFORM_620LX.md](docs/PLA
 
 The project contains the imported HyperSquid3 SH-3 CPU/SoC RTL under `rtl/cpu/hs3/`, with its upstream BSD license retained. The 128-entry, 4-way SH-3 MMU/TLB model is connected in the CPU memory path and enabled by the Jornada top. MMU support is not a substitute for complete SH7709 silicon compatibility: the core and peripheral subset still need platform-specific validation.
 
-The SoC includes the SH7709-family bus controller (BSC), interrupt controller, timers, RTC, I/O ports and DMA-related logic from the selected core source. The Jornada top currently does not supply a real CE boot ROM or a complete platform firmware image.
+The SoC includes the SH7709-family bus controller (BSC), interrupt controller, timers, RTC, I/O ports and DMA-related logic from the selected core source. The Jornada top now supplies a small FPGA-internal area-0 boot ROM. It is a hardware bring-up program, not an OEM CE ROM or a complete platform firmware image.
 
 ### SDRAM
 
@@ -46,7 +46,7 @@ The current pin adapter is written for the selected BSC configuration:
 - BSC multiplexed address pins A[12:2] feed SDRAM A[10:0].
 - Physical BSC A[14:13] feed SDRAM BA[1:0] for bank-addressed commands; MRS, auto-refresh and precharge-all use BA=00.
 
-The pin translation has a standalone simulation test. That test proves the adapter's command/address wiring logic only. **It does not prove that the BSC has been configured, that the SDRAM has been initialized, or that physical memory reads and writes work on the board.** The BSC startup configuration and a memory read/write test remain required before the memory can be called operational.
+The pin translation has a standalone simulation test. That test proves the adapter's command/address wiring logic only. **It does not prove that the BSC has been configured, that the SDRAM has been initialized, or that physical memory reads and writes work on the board.** The boot ROM contains a candidate BSC setup (BCR1=0x0008, BCR2=0x3FF0, WCR1=0x3FF3, WCR2=0xFFDF, MCR=0x523C) and performs selected read/write checks at row, bank and top-of-memory boundaries. This program and its assembled words are verified in CI, but this is not proof that the physical SDRAM works on the board. The first hardware test should check that the PASS LED lights; FAIL means the CPU reached the memory test and readback differed.
 
 ### Display and pointer
 
@@ -85,6 +85,8 @@ The corresponding firmware and wiring information are maintained by [MiSTle-Dev/
 
 The Gowin project is `Jornada_20K.gprj`. It selects `jornada_sh7709s_top` as the top module through `build.tcl`.
 
+The SH-3 boot ROM is generated from `bootrom/jornada_boot.S` by `tools/build_bootrom.sh` and checked into the repository by the main-branch CI workflow. To rebuild it locally, install the SH4 GNU binutils package and run `tools/build_bootrom.sh`.
+
 The project includes a scripted full Gowin flow. From the repository root, run:
 
 ```sh
@@ -110,6 +112,7 @@ The GitHub Actions workflow `.github/workflows/rtl-smoke.yml` contains the follo
 | SH7709 MMU/TLB test | Translation, page sizes, ASID, direct segments and access protection |
 | SDRAM pin-map test | BSC address/control/DQ pin adapter and SDRAM command bank selection |
 | PS/2 keyboard test | Set-2 receive, parity, make/break and matrix scan responses |
+| Boot ROM test | SH-3 instruction words, BSC literal and PASS/FAIL marker addresses |
 | SH-3 CPU regression | Upstream HyperSquid3 CPU testbench |
 | Board-top lint | SystemVerilog elaboration/lint of the integrated Jornada top |
 
