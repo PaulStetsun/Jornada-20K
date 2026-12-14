@@ -110,6 +110,15 @@ jobs:
       - name: Run SH7709 ADC register test
         run: vvp adc.vvp
 
+      - name: Compile SH7709 Companion SDC controller test
+        run: |
+          iverilog -g2012 -s tb_sh7709s_companion_sdc -o sdc.vvp \
+            sim/gowin_primitives_stub.sv \
+            rtl/cpu/hs3/peri/sh7709s_companion_sdc.sv \
+            sim/tb_sh7709s_companion_sdc.v
+      - name: Run SH7709 Companion SDC controller test
+        run: vvp sdc.vvp
+
       - name: Compile Companion SPI to Jornada integration test
         run: |
           iverilog -g2012 -s tb_companion_spi_to_jornada -o companion_jornada.vvp \
