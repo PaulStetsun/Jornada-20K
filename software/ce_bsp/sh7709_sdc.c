@@ -27,16 +27,25 @@ extern int sh7709_sdc_test_transfer(uint8_t tx, uint8_t *rx);
 #define SD_DIV_SLOW  63u
 #define SD_DIV_FAST  2u
 #define SD_CMD_RETRIES 1000u
+#define SD_STATE_INITIALISED 0x01u
+#define SD_STATE_HIGH_CAPACITY 0x02u
 
-static int sd_initialized;
-static int sd_high_capacity;
+/*
+ * The boot ROM has no C runtime to clear .bss or initialise .data. Keep the
+ * tiny card state in the reserved loader workspace immediately after the
+ * handoff-result structure (0xAC7F0000..0xAC7F0013). The CE image is limited
+ * to 0xAC000000..0xAC7EFFFF, so this location is not part of the loaded image.
+ */
+#ifdef SDC_TEST_IO
+static uint32_t sdc_test_state;
+#define SDC_STATE_WORD sdc_test_state
+#else
+#define SDC_STATE_WORD (*(volatile uint32_t *)(uintptr_t)0xAC7F0020u)
+#endif
 
+#ifndef SDC_TEST_IO
 static int sdc_wait_idle(uint32_t timeout)
 {
-#ifdef SDC_TEST_IO
-    (void)timeout;
-    return SH7709_SDC_OK;
-#else
     if (timeout == 0u)
         return SH7709_SDC_ETIMEOUT;
 
@@ -51,8 +60,8 @@ static int sdc_wait_idle(uint32_t timeout)
         }
     }
     return SH7709_SDC_ETIMEOUT;
-#endif
 }
+#endif
 
 static void sdc_set_cs(uint8_t cs_n)
 {
@@ -169,7 +178,7 @@ static int sdc_block_argument(uint32_t lba, uint32_t *argument)
 {
     if (argument == 0)
         return SH7709_SDC_EINVAL;
-    if (sd_high_capacity) {
+    if (((SDC_STATE_WORD & SD_STATE_HIGH_CAPACITY) != 0u)) {
         *argument = lba;
         return SH7709_SDC_OK;
     }
@@ -283,7 +292,7 @@ int sh7709_sdc_init(uint32_t timeout)
     }
 
     sdc_set_divider(SD_DIV_FAST);
-    sd_initialized = 1;
+    SDC_STATE_WORD |= SD_STATE_INITIALISED;
     return SH7709_SDC_OK;
 }
 
@@ -298,7 +307,7 @@ int sh7709_sdc_read_sector(uint32_t lba, void *buffer, uint32_t timeout)
 
     if (buffer == 0 || timeout == 0u)
         return SH7709_SDC_EINVAL;
-    if (!sd_initialized)
+    if ((SDC_STATE_WORD & SD_STATE_INITIALISED) == 0u)
         return SH7709_SDC_ENOINIT;
 
     status = sdc_block_argument(lba, &argument);
