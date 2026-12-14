@@ -18,3 +18,11 @@ jobs:
             sim/tb_jornada_smoke.v
       - name: Run smoke test
         run: vvp smoke.vvp
+
+      - name: Compile SH7709S MMU/TLB test
+        run: |
+          iverilog -g2012 -s tb_sh7709s_mmu -o mmu.vvp \
+            rtl/cpu/sh7709s_mmu.sv \
+            sim/tb_sh7709s_mmu.sv
+      - name: Run SH7709S MMU/TLB test
+        run: vvp mmu.vvp
