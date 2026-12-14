@@ -36,7 +36,7 @@ module tb_jornada_sdram_pins;
 
     initial begin
         // AMX=0111: A[12:2] -> SDRAM A[10:0], BA from physical A[14:13].
-        bsc_a = 26'h2A5A_1234;
+        bsc_a = 26'h25A_1234; // 26-bit value; avoid silent width truncation
         #1;
         if (O_sdram_addr !== bsc_a[12:2])
             $fatal(1, "SDRAM address mapping failed: %h", O_sdram_addr);
