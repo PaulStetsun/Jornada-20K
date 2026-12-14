@@ -6,9 +6,9 @@
 //   - The lower 32-Mbyte SDRAM half is selected (RAS3L/CASL).
 //   - BSC BCR2 selects a 32-bit SDRAM data bus.
 //
-// With AMX=0100, the SH7709S pin map is:
+// With AMX=0111, the SH7709S pin map is:
 //   SH A[12:2] -> SDRAM A[10:0]
-//   SH physical address pins A[14:13] -> SDRAM BA[1:0] (AMX=0111, 32-bit)
+//   SH physical address pins A[14:13] -> SDRAM BA[1:0] (AMX=0111, 32-bit; except MRS/refresh/PALL)
 //   RAS3L/CASL/CS3/RD_WR -> SDRAM RAS/CAS/CS/WE
 //   WE[3:0] -> SDRAM DQM[3:0]
 // The memory controller itself remains the native SH7709S BSC.
