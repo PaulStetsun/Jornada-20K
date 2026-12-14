@@ -67,6 +67,19 @@ module sh7709s_companion_sdc (
         end
     endfunction
 
+    function [7:0] cpu_fifo_byte;
+        input [1:0] size;
+        input integer byte_lane;
+        input [31:0] data;
+        begin
+            case (size)
+                2'd0: cpu_fifo_byte = data[7:0];
+                2'd1: cpu_fifo_byte = (byte_lane == 0) ? data[15:8] : data[7:0];
+                default: cpu_fifo_byte = data[(3-byte_lane)*8 +: 8];
+            endcase
+        end
+    endfunction
+
     function [7:0] bank_read_address;
         input [8:0] base;
         input [1:0] bank;
@@ -133,22 +146,22 @@ module sh7709s_companion_sdc (
                     case (write_ptr[1:0])
                         2'd0: begin
                             ram0_ad = {1'b0, write_ptr[8:2]};
-                            ram0_din = i_REG_WDATA[lane*8 +: 8];
+                            ram0_din = cpu_fifo_byte(i_REG_SIZE, lane, i_REG_WDATA);
                             ram0_wre = 1'b1;
                         end
                         2'd1: begin
                             ram1_ad = {1'b0, write_ptr[8:2]};
-                            ram1_din = i_REG_WDATA[lane*8 +: 8];
+                            ram1_din = cpu_fifo_byte(i_REG_SIZE, lane, i_REG_WDATA);
                             ram1_wre = 1'b1;
                         end
                         2'd2: begin
                             ram2_ad = {1'b0, write_ptr[8:2]};
-                            ram2_din = i_REG_WDATA[lane*8 +: 8];
+                            ram2_din = cpu_fifo_byte(i_REG_SIZE, lane, i_REG_WDATA);
                             ram2_wre = 1'b1;
                         end
                         2'd3: begin
                             ram3_ad = {1'b0, write_ptr[8:2]};
-                            ram3_din = i_REG_WDATA[lane*8 +: 8];
+                            ram3_din = cpu_fifo_byte(i_REG_SIZE, lane, i_REG_WDATA);
                             ram3_wre = 1'b1;
                         end
                     endcase
@@ -174,12 +187,16 @@ module sh7709s_companion_sdc (
         .reset(i_RESET), .wre(ram3_wre), .ad(ram3_ad), .din(ram3_din)
     );
 
-    wire [31:0] sector_read_data = {
-        select_bank_byte(data_read_ptr[1:0] + 2'd3, ram0_q, ram1_q, ram2_q, ram3_q),
-        select_bank_byte(data_read_ptr[1:0] + 2'd2, ram0_q, ram1_q, ram2_q, ram3_q),
-        select_bank_byte(data_read_ptr[1:0] + 2'd1, ram0_q, ram1_q, ram2_q, ram3_q),
-        select_bank_byte(data_read_ptr[1:0], ram0_q, ram1_q, ram2_q, ram3_q)
-    };
+    wire [7:0] sector_byte0 =
+        select_bank_byte(data_read_ptr[1:0], ram0_q, ram1_q, ram2_q, ram3_q);
+    wire [7:0] sector_byte1 =
+        select_bank_byte(data_read_ptr[1:0] + 2'd1, ram0_q, ram1_q, ram2_q, ram3_q);
+    wire [7:0] sector_byte2 =
+        select_bank_byte(data_read_ptr[1:0] + 2'd2, ram0_q, ram1_q, ram2_q, ram3_q);
+    wire [7:0] sector_byte3 =
+        select_bank_byte(data_read_ptr[1:0] + 2'd3, ram0_q, ram1_q, ram2_q, ram3_q);
+    wire [31:0] sector_read_data = {sector_byte0, sector_byte1,
+                                    sector_byte2, sector_byte3};
     wire [7:0] spi_read_byte =
         select_bank_byte(spi_ptr[1:0], ram0_q, ram1_q, ram2_q, ram3_q);
 
@@ -194,7 +211,13 @@ module sh7709s_companion_sdc (
             8'h10: o_REG_RDATA = {24'd0, lba[23:16]};
             8'h14: o_REG_RDATA = {24'd0, lba[31:24]};
             8'h18: o_REG_RDATA = {24'd0, sector_count};
-            8'h1C: o_REG_RDATA = sector_read_data;
+            8'h1C: begin
+                case (i_REG_SIZE)
+                    2'd0: o_REG_RDATA = {24'd0, sector_byte0};
+                    2'd1: o_REG_RDATA = {16'd0, sector_byte0, sector_byte1};
+                    default: o_REG_RDATA = sector_read_data;
+                endcase
+            end
             default: o_REG_RDATA = 32'h0000_0000;
         endcase
     end
