@@ -9,7 +9,8 @@
 
 module cpu_core #(
     parameter [31:0] RESET_PC   = 32'hA000_0000,
-    parameter        BIG_ENDIAN = 1'b1
+    parameter        BIG_ENDIAN = 1'b1,
+    parameter        MMU_ENABLE = 1'b0
 ) (
     /* CLOCK AND RESET */
     input   wire            i_POR_n,
@@ -285,25 +286,65 @@ int_pipe #(
     P4 register accesses and the exception handler's TEA registers keep their
     original addresses. MMU control registers are serviced by the bridge.
 */
-sh7709s_mmu_lbus u_mmu_bridge (
-    .clk                    (i_CLK                                  ),
-    .reset_n                (core_rst_n                             ),
-    .user_mode              (!ctrl_sr[30]                           ),
-    .ldtlb                  (pipe_ldtlb_valid                       ),
-    .i_i_squash             (pipe_i_squash                          ),
+generate
+if (MMU_ENABLE) begin : gen_mmu_enabled
+    sh7709s_mmu_lbus u_mmu_bridge (
+        .clk                    (i_CLK                                  ),
+        .reset_n                (core_rst_n                             ),
+        .user_mode              (!ctrl_sr[30]                           ),
+        .ldtlb                  (pipe_ldtlb_valid                       ),
+        .i_i_squash             (pipe_i_squash                          ),
 
-    .V_BUS                  (LBUS_PIPE                              ),
-    .P_BUS                  (LBUS_CACHE                             ),
+        .V_BUS                  (LBUS_PIPE                              ),
+        .P_BUS                  (LBUS_CACHE                             ),
 
-    .mmu_fault_pending      (mmu_fault_pending                      ),
-    .mmu_fault_expevt       (mmu_fault_expevt                       ),
-    .mmu_fault_vector       (mmu_fault_vector                       ),
-    .mmu_fault_addr         (mmu_fault_addr                         ),
-    .mmu_fault_write        (mmu_fault_write                        ),
-    .mmu_fault_fetch        (mmu_fault_fetch                        ),
-    .mmu_fault_class        (mmu_fault_class                        ),
-    .mmu_fault_ack          (mmu_fault_ack                          )
-);
+        .mmu_fault_pending      (mmu_fault_pending                      ),
+        .mmu_fault_expevt       (mmu_fault_expevt                       ),
+        .mmu_fault_vector       (mmu_fault_vector                       ),
+        .mmu_fault_addr         (mmu_fault_addr                         ),
+        .mmu_fault_write        (mmu_fault_write                        ),
+        .mmu_fault_fetch        (mmu_fault_fetch                        ),
+        .mmu_fault_class        (mmu_fault_class                        ),
+        .mmu_fault_ack          (mmu_fault_ack                          )
+    );
+end else begin : gen_mmu_bypass
+    // Unmodified CPU-core regression mode. The platform top explicitly
+    // enables MMU for Jornada; keeping this default off preserves the
+    // upstream ISA/pipeline tests that intentionally execute in P2 in user mode.
+    assign LBUS_CACHE.req_valid    = LBUS_PIPE.req_valid;
+    assign LBUS_CACHE.req_addr     = LBUS_PIPE.req_addr;
+    assign LBUS_CACHE.req_addr_idx = LBUS_PIPE.req_addr_idx;
+    assign LBUS_CACHE.req_fetch    = LBUS_PIPE.req_fetch;
+    assign LBUS_CACHE.req_write    = LBUS_PIPE.req_write;
+    assign LBUS_CACHE.req_size     = LBUS_PIPE.req_size;
+    assign LBUS_CACHE.req_lock     = LBUS_PIPE.req_lock;
+    assign LBUS_CACHE.req_wdata    = LBUS_PIPE.req_wdata;
+    assign LBUS_CACHE.req_wstrb    = LBUS_PIPE.req_wstrb;
+    assign LBUS_CACHE.rsp_ready    = LBUS_PIPE.rsp_ready;
+
+    assign LBUS_PIPE.req_ready     = LBUS_CACHE.req_ready;
+    assign LBUS_PIPE.rsp_valid     = LBUS_CACHE.rsp_valid;
+    assign LBUS_PIPE.rsp_fetch     = LBUS_CACHE.rsp_fetch;
+    assign LBUS_PIPE.rsp_dfault    = LBUS_CACHE.rsp_dfault;
+    assign LBUS_PIPE.rsp_ifault    = LBUS_CACHE.rsp_ifault;
+    assign LBUS_PIPE.rsp_rdata     = LBUS_CACHE.rsp_rdata;
+    assign LBUS_PIPE.rsp_inst      = LBUS_CACHE.rsp_inst;
+    assign LBUS_PIPE.rsp_inst_sib  = LBUS_CACHE.rsp_inst_sib;
+    assign LBUS_PIPE.rsp_pair      = LBUS_CACHE.rsp_pair;
+    assign LBUS_PIPE.rsp_rdata_hit = LBUS_CACHE.rsp_rdata_hit;
+    assign LBUS_PIPE.rsp_rdata_miss= LBUS_CACHE.rsp_rdata_miss;
+    assign LBUS_PIPE.rsp_hit_d     = LBUS_CACHE.rsp_hit_d;
+
+    assign mmu_fault_pending = 1'b0;
+    assign mmu_fault_expevt  = 12'd0;
+    assign mmu_fault_vector  = 32'd0;
+    assign mmu_fault_addr    = 32'd0;
+    assign mmu_fault_write   = 1'b0;
+    assign mmu_fault_fetch   = 1'b0;
+    assign mmu_fault_class   = 3'd0;
+    assign mmu_fault_ack     = 1'b0;
+end
+endgenerate
 
 ///////////////////////////////////////////////////////////
 //////  Cache Controller
