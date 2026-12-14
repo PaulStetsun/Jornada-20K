@@ -17,6 +17,12 @@ jobs:
             -Isoftware/ce_bsp software/ce_bsp/ce_msbin_loader.c \
             tests/test_ce_msbin_loader.c -o ce_msbin_loader_test
           ./ce_msbin_loader_test
+      - name: Test CEBOOT manifest parser
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -O2 \
+            -Isoftware/ce_bsp software/ce_bsp/ce_boot_manifest.c \
+            tests/test_ce_boot_manifest.c -o ce_boot_manifest_test
+          ./ce_boot_manifest_test
 
   mouse-touch:
     runs-on: ubuntu-latest
@@ -34,14 +40,20 @@ jobs:
             -Isoftware/ce_bsp -c software/ce_bsp/ce_msbin_loader.c -o ce_msbin_loader.o
           sh4-linux-gnu-gcc -mb -m4-nofpu -std=c99 -ffreestanding -fno-builtin \
             -Wall -Wextra -Werror -O2 \
+            -Isoftware/ce_bsp -c software/ce_bsp/ce_boot_manifest.c -o ce_boot_manifest.o
+          sh4-linux-gnu-gcc -mb -m4-nofpu -std=c99 -ffreestanding -fno-builtin \
+            -Wall -Wextra -Werror -O2 \
             -Isoftware/ce_bsp -c software/ce_bsp/sh7709_msbin_loader.c -o sh7709_msbin_loader.o
           sh4-linux-gnu-objdump -d sh7709_sdc.o > sh7709_sdc.dis
           sh4-linux-gnu-objdump -d ce_msbin_loader.o > ce_msbin_loader.dis
+          sh4-linux-gnu-objdump -d ce_boot_manifest.o > ce_boot_manifest.dis
           sh4-linux-gnu-objdump -d sh7709_msbin_loader.o > sh7709_msbin_loader.dis
           grep -q '<sh7709_sdc_read_sector>' sh7709_sdc.dis
           grep -q '<sh7709_sdc_write_sector>' sh7709_sdc.dis
           grep -q '<ce_msbin_load>' ce_msbin_loader.dis
+          grep -q '<ce_boot_manifest_parse>' ce_boot_manifest.dis
           grep -q '<sh7709_load_ce_msbin>' sh7709_msbin_loader.dis
+          grep -q '<sh7709_load_ce_msbin_from_manifest>' sh7709_msbin_loader.dis
 
       - name: Assemble Jornada SH-3 boot ROM
         run: |
