@@ -1,0 +1,20 @@
+name: RTL smoke test
+on:
+  push:
+  pull_request:
+jobs:
+  mouse-touch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Compile smoke test
+        run: |
+          iverilog -g2012 -s tb_jornada_smoke -o smoke.vvp \
+            rtl/video/jornada_vga_timing.v \
+            rtl/input/jornada_companion_mouse.v \
+            rtl/input/jornada_mouse_touch.v \
+            sim/tb_jornada_smoke.v
+      - name: Run smoke test
+        run: vvp smoke.vvp
