@@ -168,6 +168,7 @@ module tb_sh7709s_companion_sdc;
         spi_send(1'b0, 8'h00, response);
         spi_send(1'b0, 8'h00, response);
         spi_send(1'b0, 8'h00, response);
+        spi_send(1'b0, 8'h00, response); // response pipeline + 5-byte command header
         if (response !== 8'h11)
             $fatal(1, "Companion sector byte 0 expected 11 got %02h", response);
         spi_send(1'b0, 8'h00, response);
