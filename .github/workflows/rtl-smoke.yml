@@ -7,6 +7,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install SuperH binutils
+        run: sudo apt-get update && sudo apt-get install -y binutils-sh4-linux-gnu
+      - name: Assemble Jornada SH-3 boot ROM
+        run: |
+          chmod +x tools/build_bootrom.sh
+          tools/build_bootrom.sh
+          test -s rtl/boot/jornada_boot_rom.v
+          test -s bootrom/jornada_boot.dis
+          python3 -c 'from pathlib import Path; p=Path("rtl/boot/jornada_boot_rom.v"); assert p.stat().st_size < 65536, "boot ROM Verilog unexpectedly large"'
+      - name: Upload generated boot ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: jornada-boot-rom
+          path: |
+            rtl/boot/jornada_boot_rom.v
+            bootrom/jornada_boot.dis
+            
       - name: Install Icarus Verilog
         run: sudo apt-get update && sudo apt-get install -y iverilog
       - name: Compile smoke test
