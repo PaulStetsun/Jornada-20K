@@ -77,6 +77,15 @@ module tb_sh7709s_adc;
         por_n = 1'b1;
         repeat (2) @(posedge clk);
 
+        // ADCR exposes only TRGE[7:6]; reserved low bits read as ones.
+        read_reg(8'h92, value);
+        if (value !== 8'h3F)
+            $fatal(1, "ADCR reserved-bit readback expected 3F, got %h", value);
+        write_reg(8'h92, 8'hC0);
+        read_reg(8'h92, value);
+        if (value !== 8'hFF)
+            $fatal(1, "ADCR trigger bits/reserved readback expected FF, got %h", value);
+
         // Channel 1 is the Jornada Y coordinate (ADDRB).
         // ADIE=1, ADST=1, CKS=1, channel=1.
         write_reg(8'h90, 8'h69);
@@ -104,7 +113,7 @@ module tb_sh7709s_adc;
         if (value !== 8'h80)
             $fatal(1, "ADDRBL expected 80, got %h", value);
 
-        // ADF is cleared by writing zero to its bit.
+        // ADF must first be observed by software, then cleared by writing zero.
         write_reg(8'h90, 8'h00);
         if (adc_req)
             $fatal(1, "ADC IRQ did not clear after ADF write-zero");
