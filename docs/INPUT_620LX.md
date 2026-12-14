@@ -33,21 +33,22 @@ This means the CPU and operating system see the Jornada-style matrix scan, rathe
 ## PS/2 protocol handling
 
 `rtl/input/jornada_ps2_keyboard.v` implements:
-- Two-stage input synchronizers and an 8-sample digital filter for PS/2 Clock and Data.
+- Two-flop input synchronizers and an 8-sample digital filter for PS/2 Clock and Data.
 - 11-bit receive frames: start, eight data bits (LSB first), odd parity and stop.
 - Set-2 make codes and the `F0` break prefix.
-- `E0` extended prefix recognition. Extended keys are currently ignored where the original 620LX matrix has no corresponding mapping.
+- `E0` extended prefix recognition. Extended keys without a verified 620LX matrix position are ignored rather than aliased to keypad keys.
 - `E1` Pause-sequence suppression.
 - A key-state bitmap so a key remains electrically pressed until its break code arrives.
 
-The bridge does not yet transmit host commands. In particular, it does not set keyboard LEDs or request a scan-code set. The attached keyboard is expected to send **scan-code set 2** after power-up. Most common keys are mapped; unusual multimedia/Japanese keys and unmapped extended keys are ignored.
+The bridge does not yet transmit host commands. In particular, it does not set keyboard LEDs or request a scan-code set. The attached keyboard is expected to send **scan-code set 2** after power-up. Common alphanumeric, modifier, function and keypad keys are mapped; unusual multimedia/Japanese-only keys and unmapped extended keys are ignored.
 
 ## Keymap and tests
 
-The mapping in `set2_to_matrix()` follows the published Jornada 6xx matrix positions. The simulation test sends real PS/2 bit frames and checks:
-- A make/break on matrix column 4, row 4.
-- Keypad 5 make/break on matrix column 0, row 5.
-- Space make/break on matrix column 3, row 10.
+The Icarus Verilog test sends real PS/2 bit frames and checks:
+- A, keypad 5 and Space make/break against their expected matrix coordinates.
+- Two keys held in different columns simultaneously, followed by releasing only one key.
+- An unmapped E0 Up sequence is not misreported as keypad 8.
+- The complete seven-byte Pause sequence is suppressed.
 - Bad parity is reported and must not alter the matrix state.
 
 Run the test from the repository root:
