@@ -374,7 +374,7 @@ module jornada_sh7709s_top #(
 
     wire [7:0] red, green, blue;
     jornada_test_pattern u_pattern (
-        .x(x), .y(y), .active(active), .panel_active(panel_active),
+        .x(x), .y(y[8:0]), .active(active), .panel_active(panel_active),
         .pen_x(pen_x), .pen_y(pen_y),
         .red(red), .green(green), .blue(blue)
     );
