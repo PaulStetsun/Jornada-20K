@@ -73,16 +73,18 @@ Mouse input is separate from the PS/2 keyboard port.
 ## Build in Gowin EDA
 
 Project: `Jornada_20K.gprj`  
+GUI process configuration: `impl/Jornada_20K_process_config.json`  
 Board top: `jornada_sh7709s_top`  
 Device: `GW2AR-LV18QN88C8/I7`
 
 ### GUI
 
 1. Open `Jornada_20K.gprj` in Gowin EDA.
-2. In the hierarchy, select `jornada_sh7709s_top` and choose **Set as Top Module** if Gowin did not select it automatically.
-3. Confirm the device shown above and that all RTL, CST and SDC files are enabled.
-4. Run **Synthesize**, then **Place & Route**, then **Generate Bitstream**.
-5. Inspect the synthesis, I/O, PLL, timing and P&R reports. Do not program the board if the flow reports errors or timing failures.
+2. The accompanying `impl/Jornada_20K_process_config.json` pins the GUI synthesis language to **SystemVerilog 2017**. In **Project → Configuration → Synthesis → General**, verify that **Verilog Standard** reads **SystemVerilog 2017** (not Verilog 2001). If it does not, select SystemVerilog 2017 and save the project settings.
+3. In the hierarchy, select `jornada_sh7709s_top` and choose **Set as Top Module** if Gowin did not select it automatically.
+4. Confirm the device shown above and that all RTL, CST and SDC files are enabled.
+5. Run **Synthesize**, then **Place & Route**, then **Generate Bitstream**.
+6. Inspect the synthesis, I/O, PLL, timing and P&R reports. Do not program the board if the flow reports errors or timing failures.
 
 The legacy `jornada_bringup_top.v` source is retained for reference but is deliberately **not** included in the Gowin project, so it cannot be selected as a competing top.
 
