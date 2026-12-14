@@ -199,6 +199,16 @@ _start:
         .long 0x00600000, 0x55AA55AA
         .long 0x007FFFFC, 0xAA55AA55
 
+        /*
+         * Fixed boot configuration signature block. This is diagnostic data,
+         * not executable code; the ROM testbench checks it at fixed addresses.
+         */
+        .org 0x7E0
+        .long 0x00000008       /* BCR1: Area-3 SDRAM */
+        .long 0x00003FF0       /* BCR2: 32-bit data path */
+        .long 0x0000523C       /* MCR: AMX=0111, refresh, timings */
+        .long 0x0000A53E       /* RTCOR: 63 CKIO/4 ticks */
+
         /* Fixed status loops; the board latches their fetch addresses. */
         .org 0x7F0
 .Lboot_pass:
