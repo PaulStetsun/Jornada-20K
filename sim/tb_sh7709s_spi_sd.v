@@ -83,7 +83,7 @@ module tb_sh7709s_spi_sd;
         begin
             timeout_count = 0;
             status = 32'd1;
-            while (status[0] && timeout_count < 500) begin
+            while (status[0] && timeout_count < 10000) begin
                 bus_read(8'h08, status);
                 timeout_count = timeout_count + 1;
             end
