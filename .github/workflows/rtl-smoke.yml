@@ -94,6 +94,22 @@ jobs:
       - name: Run PS/2 keyboard matrix test
         run: vvp ps2_keyboard.vvp
 
+      - name: Compile Companion HID keyboard matrix test
+        run: |
+          iverilog -g2012 -s tb_jornada_companion_keyboard -o companion_keyboard.vvp \
+            rtl/input/jornada_companion_keyboard.v \
+            sim/tb_jornada_companion_keyboard.v
+      - name: Run Companion HID keyboard matrix test
+        run: vvp companion_keyboard.vvp
+
+      - name: Compile SH7709 ADC register test
+        run: |
+          iverilog -g2012 -s tb_sh7709s_adc -o adc.vvp \
+            rtl/cpu/hs3/peri/sh7709s_adc.sv \
+            sim/tb_sh7709s_adc.v
+      - name: Run SH7709 ADC register test
+        run: vvp adc.vvp
+
   hs3-cpu-core:
     runs-on: ubuntu-latest
     steps:
@@ -138,7 +154,9 @@ jobs:
             rtl/video/jornada_test_pattern.v \
             rtl/input/jornada_companion_mouse.v \
             rtl/input/jornada_ps2_keyboard.v \
+            rtl/input/jornada_companion_keyboard.v \
             rtl/input/jornada_mouse_touch.v \
+            rtl/input/jornada_pen_video_cdc.v \
             rtl/vendor/companion/mcu_spi.v \
             rtl/vendor/hdmi/svo_tmds.v \
             rtl/jornada_sh7709s_top.sv
