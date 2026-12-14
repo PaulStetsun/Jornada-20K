@@ -24,6 +24,7 @@ EXPECTED_TOP = "jornada_sh7709s_top"
 
 REQUIRED_FILES = {
     "rtl/jornada_sh7709s_top.sv",
+    "rtl/boot/jornada_boot_rom.v",
     "rtl/memory/jornada_sh7709s_sdram_clock.v",
     "rtl/memory/jornada_sh7709s_sdram_pins.v",
     "rtl/input/jornada_ps2_keyboard.v",
