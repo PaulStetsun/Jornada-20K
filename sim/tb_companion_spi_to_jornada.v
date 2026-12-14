@@ -123,7 +123,6 @@ module tb_companion_spi_to_jornada;
                 spi_sck = 1'b1;
                 repeat (3) @(negedge clk);
                 spi_sck = 1'b0;
-                repeat (3) @(negedge clk);
             end
         end
     endtask
