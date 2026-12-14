@@ -31,6 +31,14 @@ IO_PORT "tmds_d_p[1]" PULL_MODE=NONE DRIVE=8;
 IO_LOC "tmds_d_p[2]" 39,40;
 IO_PORT "tmds_d_p[2]" PULL_MODE=NONE DRIVE=8;
 
+// Direct PS/2 keyboard input (same pins as the author's Next186 Tang Nano 20K design).
+// PS/2 lines are open-collector; use only 3.3V pull-ups on FPGA-side signals.
+// Pin 27 = clock, pin 28 = data.
+IO_LOC "ps2_kb_clk" 27;
+IO_PORT "ps2_kb_clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "ps2_kb_dat" 28;
+IO_PORT "ps2_kb_dat" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
 // MiSTle FPGA Companion SPI: RP2040/Pico
 IO_LOC "mcu_spi_csn" 56;
 IO_PORT "mcu_spi_csn" IO_TYPE=LVCMOS33 PULL_MODE=UP;
