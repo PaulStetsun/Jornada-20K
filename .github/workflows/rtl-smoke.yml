@@ -24,7 +24,7 @@ jobs:
             tests/test_ce_boot_manifest.c -o ce_boot_manifest_test
           ./ce_boot_manifest_test
 
-  mouse-touch:
+  platform-io:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -169,8 +169,6 @@ jobs:
           iverilog -g2012 -s tb_companion_spi_to_jornada -o companion_jornada.vvp \
             rtl/vendor/companion/mcu_spi.v \
             rtl/input/jornada_companion_keyboard.v \
-            rtl/input/jornada_companion_mouse.v \
-            rtl/input/jornada_mouse_touch.v \
             sim/tb_companion_spi_to_jornada.v
       - name: Run Companion SPI to Jornada integration test
         run: vvp companion_jornada.vvp
@@ -217,11 +215,8 @@ jobs:
             rtl/memory/jornada_sh7709s_sdram_pins.v \
             rtl/video/jornada_vga_timing.v \
             rtl/video/jornada_test_pattern.v \
-            rtl/input/jornada_companion_mouse.v \
             rtl/input/jornada_ps2_keyboard.v \
             rtl/input/jornada_companion_keyboard.v \
-            rtl/input/jornada_mouse_touch.v \
-            rtl/input/jornada_pen_video_cdc.v \
             rtl/vendor/companion/mcu_spi.v \
             rtl/vendor/hdmi/svo_tmds.v \
             rtl/jornada_sh7709s_top.sv
