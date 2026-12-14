@@ -132,6 +132,10 @@ module tb_companion_spi_to_jornada;
                 spi_sck = 1'b1;
                 repeat (3) @(negedge clk);
                 spi_sck = 1'b0;
+                // Keep MOSI stable after the sampling edge. Without this
+                // half-period the next loop iteration changes MOSI in the
+                // same simulation time slot as the DUT's negedge capture.
+                repeat (3) @(negedge clk);
             end
         end
     endtask
