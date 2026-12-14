@@ -81,6 +81,7 @@ To boot an original 620LX ROM, the following is still required:
 4. Framebuffer storage and LCD scanout at 640×240 with the expected colour modes.
 5. Keyboard input: PS/2 Set-2 receiver on Tang Nano pins 27/28, translated to the Jornada 620LX 8×16 PFC matrix scanned by the SH7709 (PTD/PTE drive, PTC/PTF sense). Common alphanumeric keys, modifiers, function keys and keypad keys are mapped; extended E0 keys and host LED commands are not implemented yet.
 6. Mouse input: MiSTle FPGA Companion USB HID packets over SPI are currently converted into logical pen coordinates for the HDMI test image. This is not yet the native HD64461/ADC touch path.
+7. SH7709 ADC and remaining board-specific interrupt wiring.
 8. A legal, user-supplied 620LX ROM image or a separately built Windows CE BSP/OAL, plus a boot path that matches this hardware.
 
 The current board top deliberately serves NOP instructions on the temporary area-0 ROM path. It is a clock/CPU/bus bring-up configuration, **not a Windows CE boot image**.
