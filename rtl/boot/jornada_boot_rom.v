@@ -104,7 +104,7 @@ module jornada_boot_rom (
             9'd507: data = 32'h0000A53E;
             9'd508: data = 32'hAFFE0009;
             9'd510: data = 32'hAFFE0009;
-            default: data = 32'h0009_0009; // SH-3 NOP fill
+            default: data = 32'h0000_0000; // sparse ROM zero/literal fill
         endcase
     end
 endmodule
