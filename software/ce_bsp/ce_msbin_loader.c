@@ -130,7 +130,6 @@ int ce_msbin_load(const ce_msbin_load_config *config,
     uint32_t segment_count = 0;
     uint32_t entry_point = 0;
     int entry_point_seen = 0;
-    int entry_point_covered = 0;
     uint32_t i;
     int status;
 
@@ -220,8 +219,6 @@ int ce_msbin_load(const ce_msbin_load_config *config,
         ++segment_count;
         if (segment_count == 0u || total_bytes < length)
             return CE_MSBIN_EFORMAT;
-        if (address <= entry_point && entry_point < end)
-            entry_point_covered = 1;
     }
 
     if (!entry_point_seen || segment_count == 0u ||
@@ -229,7 +226,7 @@ int ce_msbin_load(const ce_msbin_load_config *config,
         return CE_MSBIN_EFORMAT;
 
     if (entry_point < config->ram_start || entry_point >= ram_end ||
-        (entry_point & 1u) != 0u || !entry_point_covered)
+        (entry_point & 1u) != 0u || entry_point < image_start || entry_point >= image_end)
         return CE_MSBIN_EENTRY;
 
     result->entry_point = entry_point;
