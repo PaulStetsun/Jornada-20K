@@ -159,7 +159,7 @@ module tb_sh7709s_companion_sdc;
         // Put a known word into the sector RAM and ask the Companion to read
         // the sector back from FPGA memory (SDC_MCU_READ command 0x03).
         bus_write(8'h00, 2'd0, 32'h00000003);
-        bus_write(8'h1C, 2'd2, 32'h44332211);
+        bus_write(8'h1C, 2'd2, 32'h11223344);
         bus_write(8'h00, 2'd0, 32'h00000002);
         spi_cs_n = 1'b0;
         spi_send(1'b1, 8'h03, response);
