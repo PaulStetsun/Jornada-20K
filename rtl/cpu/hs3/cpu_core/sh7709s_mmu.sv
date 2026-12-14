@@ -76,7 +76,6 @@ module sh7709s_mmu (
     reg        tlb_sh      [0:127];
 
     integer comb_way;
-    integer comb_slot;
     reg [4:0] comb_index;
     reg [6:0] comb_slot;
     integer first_invalid_way;
