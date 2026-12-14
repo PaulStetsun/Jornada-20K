@@ -66,7 +66,7 @@ module jornada_boot_rom (
             9'd57: data = 32'hFFFFFF66;
             9'd58: data = 32'h0000FFDF;
             9'd59: data = 32'hFFFFFF68;
-            9'd60: data = 32'h0000523C;
+            9'd60: data = 32'h0000563C;
             9'd61: data = 32'hFFFFFF6E;
             9'd62: data = 32'h0000A508;
             9'd63: data = 32'hFFFFFF70;
@@ -100,7 +100,7 @@ module jornada_boot_rom (
             9'd92: data = 32'hAA55AA55;
             9'd504: data = 32'h00000008;
             9'd505: data = 32'h00003FF0;
-            9'd506: data = 32'h0000523C;
+            9'd506: data = 32'h0000563C;
             9'd507: data = 32'h0000A53E;
             9'd508: data = 32'hAFFE0009;
             9'd510: data = 32'hAFFE0009;
