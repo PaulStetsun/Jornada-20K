@@ -42,7 +42,8 @@ typedef enum ce_msbin_result_code {
     CE_MSBIN_EBOUNDS = -4,
     CE_MSBIN_ECHECKSUM = -5,
     CE_MSBIN_EWRITE = -6,
-    CE_MSBIN_EENTRY = -7
+    CE_MSBIN_EENTRY = -7,
+    CE_MSBIN_EBUSY = -8
 } ce_msbin_result_code;
 
 /*
