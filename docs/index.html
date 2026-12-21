@@ -413,6 +413,12 @@
         <pre>Copy WINCE.BIN (or NETBSD.BIN) -> MicroSD:\</pre>
       </div>
     </div>
+    <div class="card" style="margin-top:18px; border-color:rgba(255,184,48,0.5); background:rgba(255,184,48,0.08);">
+      <h3 style="color:var(--win-amber);">⏱️ Normal Boot Time: ~40–50 Seconds (Don't Worry About the Debug Screen!)</h3>
+      <p style="color:var(--text); font-size:0.94rem;">
+        Right after power-on, the board displays a <strong>teal/blue Boot ROM diagnostic window with colored status bars</strong> — this is completely normal and means the FPGA is working! The 4 KB SH-3 Boot ROM streams the 4 MB <code>WINCE.BIN</code> from the MicroSD card over SPI (<strong>~30–35 s</strong>), then Windows CE mounts <code>\Storage Card\</code> and loads the persistent Hive-Based Registry (<strong>~10–15 s</strong>) before switching to the full 720p60 desktop.
+      </p>
+    </div>
   </section>
 
   <section id="companion">

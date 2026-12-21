@@ -87,9 +87,14 @@ openFPGALoader -b tangnano20k release/Jornada_20K.fs
 Unlike raw-disk DOS images, **Jornada-20K's internal 4 KB SH-3 Boot ROM includes a native FAT16 filesystem loader**!
 1. Format any MicroSD / MicroSDHC card (up to 32 GB) with a **FAT16 partition** *(Tip: if you already use the `FDOS-128M.img` card from `Next186-Tang-Nano-20K`, you can literally drop `WINCE.BIN` onto that exact same SD card — both cores coexist peacefully on one card!)*.
 2. Copy your built `WINCE.BIN` (built with [`wince_bsp/`](wince_bsp/) in Platform Builder 4.20) or `NETBSD.BIN` (`tools/make_netbsd_bin.py`) to the root directory of the MicroSD card.
-3. Insert the MicroSD card into the Tang Nano 20K slot and power on:
-   - The Boot ROM validates SDRAM (`R`), mounts FAT16 (`S0BDDDD!`), streams `WINCE.BIN` into SDRAM (`0x8C000000`), enables the 16 KB SH-3 cache, and boots Windows CE 4.20 (~40–48 seconds total).
-   - Once booted, Windows CE automatically mounts the same MicroSD card as **`\Storage Card\`**!
+3. Insert the MicroSD card into the Tang Nano 20K slot and power on.
+
+> [!IMPORTANT]
+> **⏱️ Normal Boot Time (~40–50 seconds) — Don't Be Alarmed by the Boot ROM Debug Screen!**
+> Right after power-on, you will first see a **teal/blue Boot ROM diagnostic window with colored status bars** (SDRAM & MicroSD self-test). **This is completely normal — the board is not frozen!**
+> - **~30–35 seconds:** The 4 KB SH-3 Boot ROM streams the 4 MB `WINCE.BIN` from the MicroSD card into SDRAM over SPI (`3.1 MHz`).
+> - **~10–15 seconds:** Windows CE initializes the `\Storage Card\` driver, loads the persistent Hive-Based Registry (`system.hv` / `user.hv`), and draws the full 16:9 720p60 desktop.
+> - Once booted, Windows CE automatically mounts the same MicroSD card as **`\Storage Card\`**!
 
 > **Optional UART Debug Console (`115200 8N1`):** Connect to the Tang Nano 20K's onboard USB-Serial COM port to watch live boot logs (`J20K`, `OEMInit`, `[J20K_SD] Ready`, `[DDI_FLAT]`, `[J20K_INPUT] Ready`). Sending `?` at any time prints the non-intrusive live hardware CPU probe `@PC:EXPEVT:TEA`.
 
