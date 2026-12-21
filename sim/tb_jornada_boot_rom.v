@@ -39,22 +39,16 @@ module tb_jornada_boot_rom;
         if (data !== 32'h00000000)
             $fatal(1, "sparse ROM zero-fill mismatch: %h", data);
 
-        // 0x7F0 remains the SDRAM-success handoff observed by the board.
-        // It now branches into the second-stage loader immediately after 0x800.
+        // PASS and FAIL loops must live at the addresses watched by the LEDs.
         address = 26'h00007F0;
         #1;
-        if (data === 32'h0000_0000 || data === 32'hAFFE_0009)
-            $fatal(1, "SDRAM handoff instruction missing at 0x7F0: %h", data);
+        if (data !== 32'hAFFE_0009)
+            $fatal(1, "PASS marker mismatch at 0x7F0: %h", data);
 
         address = 26'h00007F8;
         #1;
         if (data !== 32'hAFFE_0009)
             $fatal(1, "FAIL marker mismatch at 0x7F8: %h", data);
-
-        address = 26'h0000800;
-        #1;
-        if (data === 32'h0000_0000)
-            $fatal(1, "second-stage loader entry is empty at 0x800");
 
         $display("PASS: generated SH7709 boot ROM instruction and status words");
         $finish;

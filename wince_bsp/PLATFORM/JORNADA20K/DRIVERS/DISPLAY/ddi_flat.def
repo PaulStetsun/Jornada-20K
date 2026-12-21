@@ -1,0 +1,4 @@
+LIBRARY DDI_FLAT
+
+EXPORTS
+    DrvEnableDriver

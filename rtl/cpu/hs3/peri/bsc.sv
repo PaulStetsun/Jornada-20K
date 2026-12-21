@@ -25,11 +25,10 @@
          the handshake low (unused) works with only i_WAIT_n; the fast path
          also keeps the IPC parity constants intact.
       4. the P-BUS register tier (Appendix B "P" bus: TMU 0xFFFFFE90-B8,
-         RTC 0xFFFFFEC0-DE, ADC 0x04000080-09F, PFC/ports 0x04000100-137)
-         - an in-BSC bridge
+         RTC 0xFFFFFEC0-DE, PFC/ports 0x04000100-137) - an in-BSC bridge
          with the ibus_bridge contract (IDLE->ACCESS->RESP, right-justified
-         writes, lane-replicated reads) driving the REG_TMU/REG_RTC/REG_ADC/
-         REG_PORT IBus_2 legs. Handshake latency is allowed on this tier only (user
+         writes, lane-replicated reads) driving the REG_TMU/REG_RTC/REG_PORT
+         IBus_2 legs. Handshake latency is allowed on this tier only (user
          latency law); P-window accesses never touch the external pins.
 
     Front-end/register file tick on i_CEN (100 MHz core rate); only the
@@ -104,10 +103,8 @@ module bsc #(
     IBus_1.slave            I_BUS,      //from the splitter's external leg
     IBus_2.master           REG_TMU,    //P bus: TMU window 0xFFFFFE90-B8
     IBus_2.master           REG_RTC,    //P bus: RTC window 0xFFFFFEC0-DE
-    IBus_2.master           REG_ADC,    //P bus: ADC window 0x04000080-09F
     IBus_2.master           REG_PORT,   //P bus: PFC/port window 0x04000100-137
     IBus_2.master           REG_DMAC,   //P bus: DMAC+CMT window 0x04000020-77
-    IBus_2.master           REG_SDC,    //project extension: native microSD SPI host window 0x04000200-21F
 
     /* BSC PHYSICAL PINS - the real chip's external bus, table 10.1
        (pp.226-227). Ordinary memory / burst ROM and SDRAM SHARE these,
@@ -284,7 +281,7 @@ wire    [1:0]   cl_a2     = (wcr2[4:3] == 2'b00) ? 2'd1 : wcr2[4:3];
       SDMR   P4 0xFFFFD000-DFFF (area 2) / 0xFFFFE000-EFFF (area 3)
       SDRAM  areas 2/3 when DRAMTP selects synchronous DRAM
       PBUS   P4 0xFFFFFE90-BF (TMU) / 0xFFFFFEC0-DF (RTC) /
-             area 1 0x04000080-09F (ADC), 0x04000100-13F (PFC/ports)
+             area 1 0x04000100-13F (PFC/ports)
       LOCAL  area 1 / area 7 / any other unclaimed P4 address (read 0, posted)
       GEN    everything else -> the ordinary/burst-ROM bus controller
 */
@@ -302,10 +299,7 @@ wire            fe_tmu   = (fa[31:8] == 24'hFFFF_FE) &&
                            (fa[7:4] == 4'h9 || fa[7:4] == 4'hA || fa[7:4] == 4'hB);
 wire            fe_rtc   = (fa[31:8] == 24'hFFFF_FE) &&
                            (fa[7:4] == 4'hC || fa[7:4] == 4'hD);
-wire            fe_adc   = !fe_p4 && (fe_area == 3'd1) && (fa[25:5] == 21'h0_0004);
 wire            fe_port  = !fe_p4 && (fe_area == 3'd1) && (fa[25:6] == 20'h0_0004);
-// SH-3 project extension: onboard microSD SPI host at area-1 offset 0x200.
-wire            fe_sdc   = !fe_p4 && (fe_area == 3'd1) && (fa[25:5] == 21'h0_0010);
 //DMAC window (tables 11.2 + 11.7): quads+DMAOR 0x20-61, CMT 0x70-77; the
 //0x62-6F hole stays undecoded (section 11.6 note 11) and 0x00-1F is the
 //INTC-low page (bridge-owned P2 alias) - both fall to fe_dummy here
@@ -313,12 +307,12 @@ wire            fe_dma_pg = !fe_p4 && (fe_area == 3'd1) && (fa[25:7] == 19'h0_00
 wire            fe_dmac  = fe_dma_pg && ((fa[6:5] == 2'b01) || (fa[6:5] == 2'b10) ||  //0x20-5F
                                          (fa[6:1] == 6'b11_0000) ||                   //0x60 DMAOR
                                          (fa[6:3] == 4'b1110));                       //0x70-77 CMT
-wire            fe_pbus  = fe_tmu || fe_rtc || fe_port || fe_dmac || fe_adc || fe_sdc;
+wire            fe_pbus  = fe_tmu || fe_rtc || fe_port || fe_dmac;
 wire            fe_dummy = (fe_p4 && !fe_reg && !fe_sdmr && !fe_tmu && !fe_rtc) ||
-                           (!fe_p4 && ((fe_area == 3'd1 && !fe_port && !fe_dmac && !fe_adc && !fe_sdc) ||
+                           (!fe_p4 && ((fe_area == 3'd1 && !fe_port && !fe_dmac) ||
                                        fe_area == 3'd7));
 wire            fe_local = fe_reg || fe_dummy;
-wire            fe_gen   = !fe_p4 && !fe_sdram && !fe_dummy && !fe_port && !fe_dmac && !fe_adc && !fe_sdc;
+wire            fe_gen   = !fe_p4 && !fe_sdram && !fe_dummy && !fe_port && !fe_dmac;
 wire            fe_eng   = fe_sdram || fe_sdmr;         //engine-owned classes
 
 wire            bus_held;           //BREQ requested or granted (defined below)
@@ -1301,13 +1295,11 @@ assign  o_MEM_WDATA = mon_wdata_q;
     wedge the bus; the slaves keep their own reset rules.
 */
 
-localparam logic [1:0] P_IDLE = 2'd0, P_ACC = 2'd1, P_RSP = 2'd2,
-                       P_SDC_WAIT = 2'd3; // one-cycle read turnaround for native microSD SPI registers
-localparam logic [2:0] PW_TMU = 3'd0, PW_RTC = 3'd1, PW_PRT = 3'd2,
-                       PW_DMA = 3'd3, PW_ADC = 3'd4, PW_SDC = 3'd5;
+localparam logic [1:0] P_IDLE = 2'd0, P_ACC = 2'd1, P_RSP = 2'd2;
+localparam logic [1:0] PW_TMU = 2'd0, PW_RTC = 2'd1, PW_PRT = 2'd2, PW_DMA = 2'd3;
 
 logic   [1:0]   pbs_state;
-logic   [2:0]   pbs_win_q;          //captured window select (PW_*)
+logic   [1:0]   pbs_win_q;          //captured window select (PW_*)
 logic   [7:0]   pbs_addr_q;         //byte address within the window
 logic           pbs_we_q;
 logic   [1:0]   pbs_size_q;
@@ -1335,9 +1327,7 @@ end
 //picks the correct byte/halfword from any naturally aligned offset
 wire    [31:0]  pbs_sel_rdata = (pbs_win_q == PW_TMU) ? REG_TMU.rdata :
                                 (pbs_win_q == PW_RTC) ? REG_RTC.rdata :
-                                (pbs_win_q == PW_DMA) ? REG_DMAC.rdata :
-                                (pbs_win_q == PW_ADC) ? REG_ADC.rdata :
-                                (pbs_win_q == PW_SDC) ? REG_SDC.rdata : REG_PORT.rdata;
+                                (pbs_win_q == PW_DMA) ? REG_DMAC.rdata : REG_PORT.rdata;
 logic   [31:0]  pbs_rdata_rep;
 always_comb begin
     unique case(pbs_size_q)
@@ -1362,8 +1352,7 @@ always_ff @(posedge i_CLK or negedge i_RST_n) begin
             P_IDLE: begin
                 if(fe_acc && fe_pbus) begin                     //accept edge: latch everything
                     pbs_win_q   <= fe_tmu  ? PW_TMU : fe_rtc ? PW_RTC :
-                                   fe_dmac ? PW_DMA : fe_adc ? PW_ADC :
-                                   fe_sdc  ? PW_SDC : PW_PRT;
+                                   fe_dmac ? PW_DMA : PW_PRT;
                     pbs_addr_q  <= fa[7:0];
                     pbs_we_q    <= I_BUS.req_write;
                     pbs_size_q  <= I_BUS.req_size;
@@ -1371,17 +1360,7 @@ always_ff @(posedge i_CLK or negedge i_RST_n) begin
                     pbs_state   <= P_ACC;
                 end
             end
-            P_ACC: begin                                        //slave strobe
-                if (pbs_win_q == PW_SDC) begin
-                    // Gowin single-port BSRAM has synchronous read data.
-                    // Wait one additional core cycle before sampling it.
-                    pbs_state <= P_SDC_WAIT;
-                end else begin
-                    pbs_rdata_q <= pbs_rdata_rep;
-                    pbs_state   <= P_RSP;
-                end
-            end
-            P_SDC_WAIT: begin
+            P_ACC: begin                                        //slave strobe: sample the read
                 pbs_rdata_q <= pbs_rdata_rep;
                 pbs_state   <= P_RSP;
             end
@@ -1397,9 +1376,7 @@ end
 assign  REG_TMU.stb    = (pbs_state == P_ACC) && (pbs_win_q == PW_TMU);
 assign  REG_RTC.stb    = (pbs_state == P_ACC) && (pbs_win_q == PW_RTC);
 assign  REG_PORT.stb   = (pbs_state == P_ACC) && (pbs_win_q == PW_PRT);
-assign  REG_ADC.stb    = (pbs_state == P_ACC) && (pbs_win_q == PW_ADC);
 assign  REG_DMAC.stb   = (pbs_state == P_ACC) && (pbs_win_q == PW_DMA);
-assign  REG_SDC.stb    = (pbs_state == P_ACC) && (pbs_win_q == PW_SDC);
 
 assign  REG_TMU.we     = pbs_we_q;
 assign  REG_TMU.size   = pbs_size_q;
@@ -1413,18 +1390,10 @@ assign  REG_PORT.we    = pbs_we_q;
 assign  REG_PORT.size  = pbs_size_q;
 assign  REG_PORT.addr  = pbs_addr_q;
 assign  REG_PORT.wdata = pbs_wdata_q;
-assign  REG_ADC.we     = pbs_we_q;
-assign  REG_ADC.size   = pbs_size_q;
-assign  REG_ADC.addr   = pbs_addr_q;
-assign  REG_ADC.wdata  = pbs_wdata_q;
 assign  REG_DMAC.we    = pbs_we_q;
 assign  REG_DMAC.size  = pbs_size_q;
 assign  REG_DMAC.addr  = pbs_addr_q;
 assign  REG_DMAC.wdata = pbs_wdata_q;
-assign  REG_SDC.we     = pbs_we_q;
-assign  REG_SDC.size   = pbs_size_q;
-assign  REG_SDC.addr   = pbs_addr_q;
-assign  REG_SDC.wdata  = pbs_wdata_q;
 
 
 

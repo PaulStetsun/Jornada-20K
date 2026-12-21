@@ -1,0 +1,17 @@
+TARGETNAME=ddi_flat
+RELEASETYPE=PLATFORM
+TARGETTYPE=DYNLINK
+DLLENTRY=DllMain
+DEFFILE=ddi_flat.def
+
+TARGETLIBS= \
+    $(_COMMONSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib \
+    $(_COMMONOAKROOT)\lib\$(_CPUINDPATH)\gpe.lib
+
+SOURCELIBS= \
+    $(_COMMONOAKROOT)\lib\$(_CPUINDPATH)\emul.lib
+
+CDEFINES=$(CDEFINES) -DDDI
+
+SOURCES= \
+    ddi_flat.cpp

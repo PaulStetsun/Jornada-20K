@@ -74,7 +74,9 @@ module cpu_core #(
     output  logic           o_EXCEPTION_ENTRY_VALID,
     output  logic   [31:0]  o_EXCEPTION_ENTRY_PC,
     output  logic           o_SLEEP_VALID,
-    output  logic           o_LDTLB_VALID
+    output  logic           o_LDTLB_VALID,
+    output  logic   [31:0]  dbg_o_STALL_INFO,
+    output  logic   [7:0]   dbg_o_TTB_FLAGS
 );
 
 ///////////////////////////////////////////////////////////
@@ -137,6 +139,7 @@ logic   [31:0]  intevt;
 logic   [31:0]  tea;
 logic           pipe_d_pref;        //PREF sideband: pipeline -> cache data port
 logic           pipe_i_squash;      //wrong-path fetch sideband: pipeline -> cache (abort fill)
+logic           pipe_if_flush;      //taken branch flushing IF/ID: clear speculative IF fault in MMU bridge
 
 LBus            LBUS_PIPE();       //virtual L-bus from the integer pipeline
 LBus            LBUS_CACHE();      //physical/translated L-bus into the cache
@@ -235,6 +238,7 @@ int_pipe #(
     .L_BUS                  (LBUS_PIPE                             ),
     .o_D_PREF               (pipe_d_pref                            ),
     .o_I_SQUASH             (pipe_i_squash                          ),
+    .o_IF_FLUSH             (pipe_if_flush                          ),
 
     .o_EXC_VALID            (pipe_exc_valid                         ),
     .o_EXC_CAUSE            (pipe_exc_cause                         ),
@@ -294,6 +298,7 @@ if (MMU_ENABLE) begin : gen_mmu_enabled
         .user_mode              (!ctrl_sr[30]                           ),
         .ldtlb                  (pipe_ldtlb_valid                       ),
         .i_i_squash             (pipe_i_squash                          ),
+        .i_if_flush             (pipe_if_flush                          ),
 
         .V_BUS                  (LBUS_PIPE                              ),
         .P_BUS                  (LBUS_CACHE                             ),
@@ -305,7 +310,9 @@ if (MMU_ENABLE) begin : gen_mmu_enabled
         .mmu_fault_write        (mmu_fault_write                        ),
         .mmu_fault_fetch        (mmu_fault_fetch                        ),
         .mmu_fault_class        (mmu_fault_class                        ),
-        .mmu_fault_ack          (mmu_fault_ack                          )
+        .mmu_fault_ack          (mmu_fault_ack || exc_entry_valid || reset_like_valid),
+        .dbg_ttb                (dbg_o_STALL_INFO),
+        .dbg_ttb_flags          (dbg_o_TTB_FLAGS)
     );
 end else begin : gen_mmu_bypass
     // Unmodified CPU-core regression mode. The platform top explicitly
@@ -342,7 +349,6 @@ end else begin : gen_mmu_bypass
     assign mmu_fault_write   = 1'b0;
     assign mmu_fault_fetch   = 1'b0;
     assign mmu_fault_class   = 3'd0;
-    assign mmu_fault_ack     = 1'b0;
 end
 endgenerate
 

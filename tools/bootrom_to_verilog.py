@@ -15,8 +15,8 @@ def main() -> None:
     data = args.binary.read_bytes()
     if not data:
         raise SystemExit("error: boot ROM binary is empty")
-    if len(data) > 16384:
-        raise SystemExit(f"error: boot ROM is {len(data)} bytes; maximum is 16384")
+    if len(data) > 2048:
+        raise SystemExit(f"error: boot ROM is {len(data)} bytes; maximum is 2048")
     data += bytes((-len(data)) % 4)
 
     words = [
@@ -31,13 +31,13 @@ def main() -> None:
         "    output reg  [31:0] data",
         ");",
         "    always @* begin",
-        "        case (address[13:2])",
+        "        case (address[10:2])",
     ]
     # Zero-filled .org gaps are not executable or read by the boot program.
     # Omit them so synthesis does not waste LUTs storing padding as ROM data.
     for index, word in enumerate(words):
         if word != 0:
-            out.append("            12'd{}: data = 32'h{:08X};".format(index, word))
+            out.append("            9'd{}: data = 32'h{:08X};".format(index, word))
     out += [
         "            default: data = 32'h0000_0000; // sparse ROM zero/literal fill",
         "        endcase",

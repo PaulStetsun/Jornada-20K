@@ -1,0 +1,60 @@
+;
+; Jornada-20K Platform Registry (with Hive-Based Registry on \Storage Card\)
+;
+
+; HIVE BOOT SECTION
+[HKEY_LOCAL_MACHINE\init\BootVars]
+    "SYSTEMHIVE"="Documents and Settings\\system.hv"
+    "PROFILEDIR"="Documents and Settings"
+    "DefaultUser"="default"
+    "Start DevMgr"=dword:1
+    "Flags"=dword:3
+    "RegistryFlags"=dword:1
+
+; MicroSD Card Block Driver (DSK1: -> \Storage Card\, loaded once in Boot Phase 0)
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\SDDisk]
+    "Dll"="j20k_sd.dll"
+    "Prefix"="DSK"
+    "Order"=dword:10
+    "Profile"="SDDisk"
+    "IClass"="{A4E7EDDA-E575-4252-9D6B-4195D48BB865}"
+    "Flags"=dword:1000
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\SDDisk]
+    "Name"="MicroSD Card"
+    "Folder"="Storage Card"
+    "DefaultFileSystem"="FATFS"
+    "PartitionDriver"="mspart.dll"
+    "AutoMount"=dword:1
+    "AutoPart"=dword:1
+    "AutoFormat"=dword:0
+    "MountFlags"=dword:2
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\SDDisk\FATFS]
+    "MountFlags"=dword:2
+    "Flags"=dword:00000014
+    "EnableCache"=dword:1
+    "CacheSize"=dword:0
+; END HIVE BOOT SECTION
+
+; @CESYSGEN IF CE_MODULES_DISPLAY
+IF BSP_NODISPLAY !
+[HKEY_LOCAL_MACHINE\System\GDI\Drivers]
+    "Display"="ddi_flat.dll"
+
+[HKEY_LOCAL_MACHINE\Drivers\Display\Flat]
+    "FrameBuffer"=dword:B2000000
+    "Width"=dword:280
+    "Height"=dword:168
+    "Bpp"=dword:10
+ENDIF BSP_NODISPLAY !
+; @CESYSGEN ENDIF CE_MODULES_DISPLAY
+
+; Disable unused network drivers on Jornada-20K (no NIC)
+[-HKEY_LOCAL_MACHINE\Drivers\BuiltIn\NDIS]
+[-HKEY_LOCAL_MACHINE\Drivers\BuiltIn\AFD]
+
+; Auto-launch USB HID mouse & keyboard input bridge after gwes.exe (Launch30 = 0x1E)
+[HKEY_LOCAL_MACHINE\init]
+    "Launch60"="j20k_input.exe"
+    "Depend60"=hex:1e,00

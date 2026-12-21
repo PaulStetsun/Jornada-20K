@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jornada-20K — Native Hitachi SH-3 (SH7709S) Windows CE 4.20 PC on Sipeed Tang Nano 20K FPGA</title>
+  <meta name="description" content="Open-source Verilog/SystemVerilog Hitachi SH7709S (SuperH SH-3) + HD64461 handheld PC SoC for the Sipeed Tang Nano 20K FPGA (Gowin GW2AR-LV18QN88C8/I7). Runs Microsoft Windows CE .NET 4.20 natively at 24.75 MHz with 128-entry BSRAM MMU, 16 KB cache, 8 MB SDR SDRAM, native 16:9 720p60 HDMI (640x360x16bpp) with dynamic 32x32 Windows XP hardware cursors, USB Keyboard & Mouse via RP2040 MiSTle FPGA Companion, and persistent MicroSD Storage Card with Hive-Based Registry.">
+  <meta name="keywords" content="Jornada-20K, HP Jornada 620LX, HP Jornada 680, HP Jornada 690, Hitachi SH7709S, Hitachi SH7709, SuperH SH-3 FPGA, SH-3 CPU Verilog, Windows CE 4.20 FPGA, Windows CE .NET Tang Nano 20K, WinCE 4.20 SH3 BSP, Sipeed Tang Nano 20K, Gowin GW2AR-18, GW2AR-LV18QN88C8/I7, HD64461 FPGA, HyperSquid3 HS3, NetBSD hpcsh FPGA, HDMI 720p60 FPGA, hardware cursor sprite BSRAM, Windows XP cursor FPGA, MiSTle FPGA Companion, Raspberry Pi Pico RP2040 USB HID, MicroSD FAT16 FAT32 Storage Card, Hive-Based Registry WinCE, retrocomputing FPGA handheld PC, Next186 Tang Nano 20K, open source FPGA computer">
+  <meta name="author" content="Paul Stetsun">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://paulstetsun.github.io/Jornada-20K/">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Jornada-20K (Tang Nano 20K)">
+  <meta property="og:title" content="Jornada-20K — Native SH-3 Windows CE 4.20 PC on Sipeed Tang Nano 20K FPGA">
+  <meta property="og:description" content="Native Hitachi SH7709S (SH-3 @ 24.75 MHz) + HD64461 SoC on Tang Nano 20K: boots Microsoft Windows CE .NET 4.20 on 720p60 HDMI with hardware XP cursors, RP2040 USB keyboard/mouse, and MicroSD Storage Card + Hive Registry.">
+  <meta property="og:url" content="https://paulstetsun.github.io/Jornada-20K/">
+  <meta property="og:image" content="https://paulstetsun.github.io/Jornada-20K/images/wince_desktop.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Jornada-20K — Native SH-3 Windows CE 4.20 PC on Tang Nano 20K">
+  <meta name="twitter:description" content="Hitachi SH7709S (SH-3 @ 24.75 MHz) + 128-entry MMU + HD64461 + 720p60 HDMI + XP HW Cursors + MicroSD Storage Card on Gowin GW2AR-18 FPGA.">
+  <meta name="twitter:image" content="https://paulstetsun.github.io/Jornada-20K/images/wince_desktop.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Structured Data for Google Rich Results -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "Jornada-20K — Native Hitachi SH-3 Windows CE 4.20 PC for Sipeed Tang Nano 20K",
+    "alternateName": ["Jornada-20K", "SH-3 Tang Nano 20K", "Windows CE 4.20 FPGA"],
+    "description": "Hardware-verified Hitachi SH7709S (SuperH SH-3 @ 24.75 MHz) + HD64461 handheld-PC SoC on the Sipeed Tang Nano 20K FPGA running Microsoft Windows CE .NET 4.20 with 128-entry BSRAM MMU, 8 MB SDR SDRAM, 720p60 HDMI with 32x32 Windows XP hardware cursors, RP2040 MiSTle FPGA Companion USB HID, and persistent MicroSD Storage Card with Hive-Based Registry.",
+    "codeRepository": "https://github.com/PaulStetsun/Jornada-20K",
+    "programmingLanguage": ["SystemVerilog", "Verilog", "C", "C++", "SuperH Assembly"],
+    "runtimePlatform": "Sipeed Tang Nano 20K (Gowin GW2AR-LV18QN88C8/I7 FPGA)",
+    "operatingSystem": "Microsoft Windows CE .NET 4.20 (SH-3), NetBSD/hpcsh",
+    "version": "1.0.0",
+    "author": {
+      "@type": "Person",
+      "name": "Paul Stetsun",
+      "url": "https://github.com/PaulStetsun"
+    },
+    "url": "https://paulstetsun.github.io/Jornada-20K/",
+    "image": [
+      "https://paulstetsun.github.io/Jornada-20K/images/wince_desktop.jpg",
+      "https://paulstetsun.github.io/Jornada-20K/images/storage_card.jpg",
+      "https://paulstetsun.github.io/Jornada-20K/images/system_properties.jpg",
+      "https://paulstetsun.github.io/Jornada-20K/images/freecell.jpg"
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #050c1a;
+      --bg2: #0a1730;
+      --surface: rgba(12, 26, 54, 0.84);
+      --surface-solid: #0e1e3d;
+      --win-blue: #2292ff;
+      --win-cyan: #00e5ff;
+      --win-green: #38e578;
+      --win-amber: #ffb830;
+      --text: #eef6ff;
+      --muted: #9eb7d8;
+      --border: rgba(34, 146, 255, 0.28);
+      --radius: 14px;
+      --font-display: "Chakra Petch", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(34, 146, 255, 0.24), transparent 70%),
+        radial-gradient(circle at 85% 25%, rgba(0, 229, 255, 0.14), transparent 45%),
+        linear-gradient(180deg, #040914 0%, #09152b 55%, #061022 100%);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+    a { color: var(--win-cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1160px; margin: 0 auto; padding: 0 22px; }
+
+    /* Top Nav */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(12px);
+      background: rgba(5, 12, 26, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 14px 0; flex-wrap: wrap;
+    }
+    .brand {
+      font-family: var(--font-display); font-weight: 700; font-size: 1.25rem;
+      letter-spacing: 0.04em; color: #fff; display: flex; align-items: center; gap: 10px;
+    }
+    .brand-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--win-green); box-shadow: 0 0 12px var(--win-green);
+    }
+    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.92rem; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+
+    /* Hero */
+    .hero { padding: 62px 0 42px; text-align: center; }
+    .pill-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
+    .pill {
+      font-family: var(--font-mono); font-size: 0.78rem; padding: 5px 12px;
+      border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(34, 146, 255, 0.12); color: #cde8ff;
+    }
+    .pill.green { border-color: rgba(56, 229, 120, 0.45); background: rgba(56, 229, 120, 0.12); color: #b9ffd2; }
+    h1 {
+      font-family: var(--font-display); font-size: clamp(2.1rem, 4.6vw, 3.4rem);
+      line-height: 1.12; margin-bottom: 16px;
+      background: linear-gradient(90deg, #ffffff 0%, #8cd3ff 55%, #00e5ff 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .lead { max-width: 820px; margin: 0 auto 28px; font-size: 1.08rem; color: var(--muted); }
+    .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 34px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 22px; border-radius: 10px; font-weight: 600; font-size: 0.96rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); text-decoration: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, #1b7ef2, #00b8e6); color: #fff;
+      box-shadow: 0 8px 24px rgba(0, 184, 230, 0.32);
+    }
+    .btn-ghost {
+      border: 1px solid var(--border); background: var(--surface); color: #e4f2ff;
+    }
+    .hero-frame {
+      max-width: 860px; margin: 0 auto 32px; border-radius: 16px; overflow: hidden;
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      box-shadow: 0 20px 60px rgba(0, 140, 255, 0.25);
+      background: #02060f;
+    }
+    .hero-frame img { width: 100%; display: block; cursor: zoom-in; }
+    .hero-cap {
+      padding: 10px 16px; font-size: 0.86rem; color: var(--muted);
+      border-top: 1px solid rgba(34, 146, 255, 0.2); background: rgba(7, 16, 36, 0.9);
+    }
+
+    /* Stat Grid */
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px; margin: 22px 0 46px;
+    }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; text-align: left;
+    }
+    .stat-k { font-family: var(--font-mono); font-size: 0.74rem; color: var(--win-cyan); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-v { font-family: var(--font-display); font-size: 1.32rem; font-weight: 700; margin: 4px 0 2px; color: #fff; }
+    .stat-s { font-size: 0.82rem; color: var(--muted); }
+
+    section { padding: 42px 0; border-top: 1px solid rgba(34, 146, 255, 0.14); }
+    h2 {
+      font-family: var(--font-display); font-size: 1.85rem; margin-bottom: 10px; color: #fff;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sec-sub { color: var(--muted); margin-bottom: 24px; max-width: 780px; }
+
+    /* Gallery */
+    .gallery {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 18px;
+    }
+    .shot {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .shot:hover { transform: translateY(-3px); border-color: var(--win-cyan); }
+    .shot img { width: 100%; height: 220px; object-fit: cover; display: block; cursor: zoom-in; background: #000; }
+    .shot-body { padding: 14px 16px; }
+    .shot-title { font-weight: 700; font-size: 0.98rem; margin-bottom: 4px; color: #fff; }
+    .shot-desc { font-size: 0.86rem; color: var(--muted); }
+
+    /* Cards & Tables */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px;
+    }
+    .card h3 { font-family: var(--font-display); font-size: 1.18rem; margin-bottom: 10px; color: var(--win-cyan); }
+    pre {
+      background: #040a16; border: 1px solid rgba(34, 146, 255, 0.25); border-radius: 10px;
+      padding: 13px 15px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.84rem;
+      color: #cfe9ff; margin: 10px 0;
+    }
+    code { font-family: var(--font-mono); font-size: 0.88em; color: #9ee7ff; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid rgba(34, 146, 255, 0.14); }
+    th { background: rgba(34, 146, 255, 0.16); color: #fff; font-family: var(--font-display); font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+
+    /* Resource Bars */
+    .bar-bg { background: rgba(255,255,255,0.08); height: 9px; border-radius: 999px; overflow: hidden; min-width: 110px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--win-blue), var(--win-cyan)); border-radius: 999px; }
+
+    /* Diagrams */
+    .wire-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 20px; }
+    .wire-card { background: #fff; border-radius: var(--radius); padding: 10px; text-align: center; }
+    .wire-card img { width: 100%; height: 220px; object-fit: contain; display: block; }
+    .wire-cap { color: #0a1730; font-weight: 700; font-size: 0.88rem; margin-top: 6px; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(3, 8, 18, 0.92); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 10px; border: 1px solid var(--win-cyan); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 34px 0 46px; color: var(--muted);
+      font-size: 0.9rem; text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <div class="brand"><span class="brand-dot"></span>Jornada-20K</div>
+    <nav class="nav-links">
+      <a href="#gallery">Gallery</a>
+      <a href="#quickstart">Quick Start</a>
+      <a href="#companion">RP2040 Wiring</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#resources">FPGA Resources</a>
+      <a href="https://github.com/PaulStetsun/Jornada-20K" target="_blank" rel="noopener">GitHub Repo</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section class="hero" style="border-top:none;">
+    <div class="pill-row">
+      <span class="pill green">Hardware Verified on Tang Nano 20K</span>
+      <span class="pill">Hitachi SH7709S (SH-3) @ 24.75 MHz</span>
+      <span class="pill">Microsoft Windows CE .NET 4.20</span>
+      <span class="pill">720p60 HDMI + HW XP Cursors</span>
+    </div>
+    <h1>Jornada-20K: Native SH-3 Windows CE 4.20 PC on Sipeed Tang Nano 20K</h1>
+    <p class="lead">
+      A hardware-native <strong>Hitachi SH7709S (SuperH SH-3) + HD64461</strong> handheld-PC SoC inspired by the <strong>HP Jornada 620LX / 680 / 690</strong>, running <strong>Microsoft Windows CE .NET 4.20</strong> inside a single \$20 <strong>Gowin GW2AR-18C FPGA</strong> — with 128-entry BSRAM MMU, 16 KB unified cache, 8 MB SDR SDRAM, widescreen 720p60 HDMI with dynamic 32×32 Windows XP hardware cursors, RP2040 USB keyboard/mouse, and persistent MicroSD <code>\Storage Card\</code> + Hive-Based Registry.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/PaulStetsun/Jornada-20K" target="_blank" rel="noopener">View Source on GitHub</a>
+      <a class="btn btn-ghost" href="https://github.com/PaulStetsun/Jornada-20K/releases/tag/v1.0.0" target="_blank" rel="noopener">Download Bitstream &amp; Companion UF2</a>
+      <a class="btn btn-ghost" href="https://github.com/PaulStetsun/Jornada-20K/tree/main/wince_bsp" target="_blank" rel="noopener">Open-Source WinCE 4.20 BSP</a>
+      <a class="btn btn-ghost" href="https://paulstetsun.github.io/Next186-Tang-Nano-20K/" target="_blank" rel="noopener">Sister Project: Next186-20K</a>
+    </div>
+
+    <div class="hero-frame">
+      <img src="images/wince_desktop.jpg" alt="Microsoft Windows CE .NET 4.20 running natively on Sipeed Tang Nano 20K FPGA via 720p60 HDMI" onclick="openLightbox(this)">
+      <div class="hero-cap">Real HDMI 720p60 output from Sipeed Tang Nano 20K running Microsoft Windows CE .NET 4.20 (SH-3) natively at 24.75 MHz with hardware 32×32 Windows XP cursors and MicroSD <code>\Storage Card\</code>.</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-k">Processor</div>
+        <div class="stat-v">SH-3 @ 24.75 MHz</div>
+        <div class="stat-s">HS3 core + 32-bit <code>rsp_pair</code> + 16 KB cache + 128-entry TLB</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">Memory</div>
+        <div class="stat-v">8 MB SDR SDRAM</div>
+        <div class="stat-s">64.8 MHz • 16-entry write buffer + <code>READ4</code> burst fills</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">Video Output</div>
+        <div class="stat-v">HDMI 720p60</div>
+        <div class="stat-s">16:9 640×360×16bpp + 32×32 dynamic XP cursor BSRAM</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">Storage &amp; OS</div>
+        <div class="stat-v">\Storage Card\</div>
+        <div class="stat-s">MicroSD FAT16/FAT32 + persistent Hive-Based Registry</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">USB Input</div>
+        <div class="stat-v">RP2040 Companion</div>
+        <div class="stat-s">100% pin-compatible with Next186-Tang-Nano-20K</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="gallery">
+    <h2>Real Hardware &amp; Software Gallery</h2>
+    <p class="sec-sub">Direct photos of the Sipeed Tang Nano 20K HDMI output running Microsoft Windows CE .NET 4.20 (SH-3) natively — click any photo to zoom.</p>
+    <div class="gallery">
+      <article class="shot">
+        <img src="images/wince_desktop.jpg" alt="Windows CE .NET 4.20 Desktop on Sipeed Tang Nano 20K HDMI" loading="lazy">
+        <div class="shot-body">
+          <div class="shot-title">Windows CE .NET 4.20 Desktop (16:9 HDMI)</div>
+          <div class="shot-desc">Native 640×360×16bpp RGB565 scaled 2×2 to 1280×720@60 with Windows XP skin, WordPad, Calculator, Task Manager, and hardware XP cursor.</div>
+        </div>
+      </article>
+      <article class="shot">
+        <img src="images/storage_card.jpg" alt="MicroSD Storage Card in Windows CE Explorer" loading="lazy">
+        <div class="shot-body">
+          <div class="shot-title">Live MicroSD Card (\Storage Card\)</div>
+          <div class="shot-desc">Custom <code>j20k_sd.dll</code> block driver mounts physical FAT16/FAT32 SDHC cards for persistent documents, apps, and Hive Registry.</div>
+        </div>
+      </article>
+      <article class="shot">
+        <img src="images/system_properties.jpg" alt="Windows CE .NET 4.20 System Properties Build 1088" loading="lazy">
+        <div class="shot-body">
+          <div class="shot-title">System Properties (Build 1088)</div>
+          <div class="shot-desc">Microsoft Windows CE .NET Version 4.20 running natively on the SH7709S RTL core with 3,588 KB free RAM after boot.</div>
+        </div>
+      </article>
+      <article class="shot">
+        <img src="images/memory_properties.jpg" alt="Windows CE Memory Split 3308 KB Program Memory" loading="lazy">
+        <div class="shot-body">
+          <div class="shot-title">Tuned Program Memory (3.3 MB)</div>
+          <div class="shot-desc">Compressed 4.00 MB image + <code>FSRAMPERCENT=0x14141414</code> provides 3,308 KB Program Memory for multitasking.</div>
+        </div>
+      </article>
+      <article class="shot">
+        <img src="images/control_panel.jpg" alt="Windows CE Control Panel with Persistent Hive Registry" loading="lazy">
+        <div class="shot-body">
+          <div class="shot-title">Control Panel + Persistent Hive Registry</div>
+          <div class="shot-desc">Settings in Display, Keyboard, Mouse, Owner, and Regional Settings save permanently to <code>\Storage Card\Documents and Settings\system.hv</code>.</div>
+        </div>
+      </article>
+      <article class="shot">
+        <img src="images/freecell.jpg" alt="FreeCell running on Jornada-20K FPGA" loading="lazy">
+        <div class="shot-body">
+          <div class="shot-title">FreeCell, Solitaire, WordPad &amp; CMD</div>
+          <div class="shot-desc">Artifact-free 720p60 output with smooth USB mouse control and dynamic 60 FPS hardware Windows XP cursors.</div>
+        </div>
+      </article>
+      <article class="shot">
+        <img src="images/hardware_setup.jpg" alt="Tang Nano 20K and Raspberry Pi Pico Companion test rig" loading="lazy">
+        <div class="shot-body">
+          <div class="shot-title">Hardware Setup (Tang Nano 20K + Pi Pico)</div>
+          <div class="shot-desc">Exact same 5-wire MiSTle FPGA Companion board used for Next186-Tang-Nano-20K — swap bitstreams in seconds!</div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="quickstart">
+    <h2>Quick Start Guide (No Compiling Needed)</h2>
+    <p class="sec-sub">Everything needed to boot Windows CE 4.20 on your Tang Nano 20K is pre-built in the repository.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>1. Flash Bitstream to Tang Nano 20K</h3>
+        <p>Write <code>release/Jornada_20K.fs</code> permanently to onboard SPI Flash via <code>flash_fpga.bat</code> (Gowin Programmer) or <code>openFPGALoader</code>:</p>
+        <pre>openFPGALoader -b tangnano20k -f release/Jornada_20K.fs</pre>
+      </div>
+      <div class="card">
+        <h3>2. Prepare MicroSD Card (FAT16)</h3>
+        <p>Build <code>WINCE.BIN</code> with the included open-source BSP (<code>wince_bsp/</code> + Platform Builder 4.20) or pack open-source <strong>NetBSD/hpcsh</strong> (<code>tools/make_netbsd_bin.py</code>), copy it to a FAT16 MicroSD card, and power on! <em>(No proprietary Microsoft OS binaries are hosted in this repository.)</em></p>
+        <pre>Copy WINCE.BIN (or NETBSD.BIN) -> MicroSD:\</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="companion">
+    <h2>USB Keyboard &amp; Mouse Wiring (MiSTle FPGA Companion)</h2>
+    <p class="sec-sub">Connect a Raspberry Pi Pico (flashed with included <code>fpga_companion.uf2</code>), RP2040-Zero, Sipeed M0S Dock, or ESP32-S2/S3 using 5 SPI wires + GND — 100% identical to <code>Next186-Tang-Nano-20K</code>.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Signal</th>
+            <th>Tang Nano 20K Pin</th>
+            <th>Raspberry Pi Pico / Pico 2</th>
+            <th>Waveshare RP2040-Zero</th>
+            <th>Sipeed M0S Dock</th>
+            <th>ESP32-S2 / S3</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>mcu_spi_csn</code></td><td><strong>Pin 56</strong></td><td>GP17 (Phys 22)</td><td>GP5</td><td>GPIO 12</td><td>GPIO 10</td></tr>
+          <tr><td><code>mcu_spi_sck</code></td><td><strong>Pin 54</strong></td><td>GP18 (Phys 24)</td><td>GP6</td><td>GPIO 13</td><td>GPIO 12</td></tr>
+          <tr><td><code>mcu_spi_mosi</code></td><td><strong>Pin 41</strong></td><td>GP19 (Phys 25)</td><td>GP7</td><td>GPIO 11</td><td>GPIO 11</td></tr>
+          <tr><td><code>mcu_spi_miso</code></td><td><strong>Pin 42</strong></td><td>GP16 (Phys 21)</td><td>GP4</td><td>GPIO 10</td><td>GPIO 13</td></tr>
+          <tr><td><code>mcu_spi_irq</code></td><td><strong>Pin 51</strong></td><td>GP22 (Phys 29)</td><td>GP8</td><td>GPIO 14</td><td>GPIO 14</td></tr>
+          <tr><td><code>GND / 5V</code></td><td><strong>GND / 5V</strong></td><td>GND / VBUS</td><td>GND / 5V</td><td>GND / 5V</td><td>GND / 5V</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="wire-grid">
+      <div class="wire-card"><img src="pico_tn20k.png" alt="Raspberry Pi Pico to Tang Nano 20K Wiring Diagram" loading="lazy"><div class="wire-cap">Raspberry Pi Pico + Tang Nano 20K</div></div>
+      <div class="wire-card"><img src="m0s_dock_tn20k.png" alt="Sipeed M0S Dock to Tang Nano 20K Wiring Diagram" loading="lazy"><div class="wire-cap">Sipeed M0S Dock (BL616) + Tang Nano 20K</div></div>
+      <div class="wire-card"><img src="esp32s2_tn20k.png" alt="ESP32-S2 to Tang Nano 20K Wiring Diagram" loading="lazy"><div class="wire-cap">ESP32-S2 + Tang Nano 20K</div></div>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <h2>Key Hardware Highlights</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Hitachi SH7709S Core + 128-Entry MMU</h3>
+        <p>HyperSquid3 (<code>HS3</code>) Little-Endian SH-3 running independently at <strong>24.75 MHz</strong> with <strong>32-bit dual-instruction fetch (<code>rsp_pair</code>)</strong>, 16 KB 4-way unified cache, and a 4-way BSRAM MMU/TLB supporting WinCE's full multi-process virtual memory.</p>
+      </div>
+      <div class="card">
+        <h3>64.8 MHz SDRAM + Write Buffer + READ4</h3>
+        <p>32-bit internal SDR SDRAM controller with a <strong>16-entry dual-clock Gray-code write buffer</strong>, <strong>4-word cache-line burst prefetch (<code>READ4</code>)</strong>, and 2-clock-spaced <code>READ8</code> video scanline bursts for zero-stripe 720p60 output.</p>
+      </div>
+      <div class="card">
+        <h3>HD64461 + Hardware 32×32 XP Cursors</h3>
+        <p>Pipelined 2-stage SVO TMDS encoder + 4× <code>OSER10</code> serializers (90+ MHz Fmax) and a dedicated <code>SDPB</code> sprite BSRAM driven live by WinCE <code>ddi_flat.dll</code> (<code>SetPointerShape</code>) for zero-CPU-overhead arrow, hourglass, resize, and XOR I-Beam cursors.</p>
+      </div>
+      <div class="card">
+        <h3>MicroSD FAT16/FAT32 + Hive Registry</h3>
+        <p>4 KB SH-3 Boot ROM loads <code>WINCE.BIN</code> directly from FAT16; once booted, <code>j20k_sd.dll</code> exposes the full MicroSDHC card as <code>\Storage Card\</code> and stores <code>system.hv</code> / <code>user.hv</code> permanently.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="resources">
+    <h2>FPGA Resource Utilization (GW2AR-LV18QN88C8/I7)</h2>
+    <p class="sec-sub">Gowin EDA V1.9.11.03 Education x64 • Bitstream <code>0x0000ED86</code> • 0 Hold violations • 0 Latches.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Resource</th><th>Used / Available</th><th>Utilization</th><th>Visual</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Logic (LUT4 / ALU / SSRAM)</td><td><strong>17,129 / 20,736</strong></td><td>83%</td><td><div class="bar-bg"><div class="bar-fill" style="width:83%"></div></div></td></tr>
+          <tr><td>Registers (Flip-Flops)</td><td><strong>6,568 / 15,915</strong></td><td>42%</td><td><div class="bar-bg"><div class="bar-fill" style="width:42%"></div></div></td></tr>
+          <tr><td>Configurable Logic Slices (CLS)</td><td><strong>9,532 / 10,368</strong></td><td>92%</td><td><div class="bar-bg"><div class="bar-fill" style="width:92%"></div></div></td></tr>
+          <tr><td>Block SRAM (BSRAM)</td><td><strong>43 / 46</strong></td><td>94%</td><td><div class="bar-bg"><div class="bar-fill" style="width:94%"></div></div></td></tr>
+          <tr><td>DSP Slices</td><td><strong>3.5 / 24</strong></td><td>14%</td><td><div class="bar-bg"><div class="bar-fill" style="width:14%"></div></div></td></tr>
+          <tr><td>IOLOGIC (OSER10)</td><td><strong>4 / 56</strong></td><td>7%</td><td><div class="bar-bg"><div class="bar-fill" style="width:7%"></div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <p><strong>Jornada-20K</strong> by <a href="https://github.com/PaulStetsun" target="_blank" rel="noopener">Paul Stetsun</a> • Powered by HyperSquid3 (SH-3), MiSTle FPGA Companion &amp; Sipeed Tang Nano 20K</p>
+    <p style="margin-top:6px;">Also check out <a href="https://paulstetsun.github.io/Next186-Tang-Nano-20K/" target="_blank" rel="noopener">Next186-Tang-Nano-20K</a> (80186 DOS / Windows 3.0 PC on the exact same board!)</p>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" aria-hidden="true"><img id="lightbox-img" alt=""></div>
+<script>
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightbox-img');
+  function openLightbox(img) {
+    lbImg.src = img.src;
+    lbImg.alt = img.alt;
+    lb.classList.add('open');
+  }
+  document.querySelectorAll('.shot img').forEach(img => {
+    img.addEventListener('click', () => openLightbox(img));
+  });
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+</script>
+</body>
+</html>

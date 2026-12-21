@@ -48,24 +48,9 @@ module mcu_spi (
   assign mcu_dout  = spi_in_data;
 
   // SPI bit capture (MODE1: sample on falling edge)
-  // FPGA power-up state for the asynchronous SPI clock domain. CSn may
-  // already be high when the bitstream starts, so no CSn edge is guaranteed.
-  initial begin
-    spi_cnt = 4'd0;
-    spi_data_in = 8'h00;
-    spi_sr_in = 7'h00;
-    spi_data_in_ready = 1'b0;
-  end
-
-  always @(negedge spi_io_clk or posedge spi_io_ss or posedge reset) begin
-    if (reset || spi_io_ss) begin
-      // CSn high is the transaction boundary. Reset the byte-toggle as well
-      // as the bit counter so the first byte after reset/idle is observable
-      // by the synchronous clock-domain synchronizer.
+  always @(negedge spi_io_clk or posedge spi_io_ss) begin
+    if (spi_io_ss) begin
       spi_cnt <= 4'd0;
-      spi_data_in_ready <= 1'b0;
-      spi_data_in <= 8'h00;
-      spi_sr_in <= 7'h00;
     end else begin
       spi_cnt   <= spi_cnt + 4'd1;
       spi_sr_in <= { spi_sr_in[5:0], spi_io_din };

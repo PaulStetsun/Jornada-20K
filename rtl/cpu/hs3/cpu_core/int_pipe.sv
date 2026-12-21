@@ -44,6 +44,7 @@ module int_pipe #(
     LBus.master             L_BUS,
     output  wire            o_D_PREF,       //sideband: current data access is a PREF allocate
     output  wire            o_I_SQUASH,     //sideband: outstanding fetch is wrong-path (abort its fill)
+    output  wire            o_IF_FLUSH,     //sideband: taken branch flushing IF/ID (clear speculative IF fault)
 
     /* PRECISE EXCEPTION AND STATE EVENTS */
     output  logic           o_EXC_VALID,
@@ -1392,9 +1393,7 @@ logic   [31:0]  id_mem_step;     //decoded transfer byte count for predecrement
 //Early-target class of the decoded branch (-> idex.br_mode, and the AGU addend gate for
 //addr_op NONE): 0 none, 1 always taken, 2 taken on T, 3 taken on !T. The addend forms
 //are the PC-relative branches (base 0 + target) and BRAF/BSRF (Rn + pc+4).
-wire    [1:0]   id_br_mode   = (id_decode.branch_op == BR_NONE) ? 2'd0 :
-                               (id_decode.branch_op == BR_BT)   ? 2'd2 :
-                               (id_decode.branch_op == BR_BF)   ? 2'd3 : 2'd1;
+wire    [1:0]   id_br_mode   = 2'd0; // STABILITY: early branch-target fetch disabled
 wire            id_br_addend = id_decode.branch_op == BR_BT   || id_decode.branch_op == BR_BF   ||
                                id_decode.branch_op == BR_BRA  || id_decode.branch_op == BR_BSR  ||
                                id_decode.branch_op == BR_BRAF || id_decode.branch_op == BR_BSRF;
@@ -2131,7 +2130,7 @@ end
 always_comb begin
     //EX assembles the primary (first) data request. u_ma_seq phase-selects it
     //against its own second access onto the single D bus.
-    early_ex_fault = idex.fetch_fault || idex.illegal ||
+    early_ex_fault = idex.fetch_fault || idex.pc[0] || idex.illegal ||
                      (idex.privileged && !ex_md_view) || address_error;
     //Request-valid base: everything except the exma_allow qualifier, which carries the
     //cache late bits and is ANDed in per rail (see the 4-rail block below u_ma_seq).
@@ -2255,7 +2254,7 @@ always_comb begin
     ex_result.fault_addr    = idex.mem_op == MEM_NONE ? idex.pc : effective_addr;
 
     //Fault priority follows pipeline age: fetch, decode legality, privilege, address.
-    if(idex.fetch_fault) begin
+    if(idex.fetch_fault || idex.pc[0]) begin
         ex_result.fault       = 1'b1;
         ex_result.fault_cause = EXC_IFETCH;
         ex_result.fault_write = 1'b0;
@@ -2680,6 +2679,8 @@ assign  o_D_PREF = early_bus_d_req.pref;
 //Sideband squash qualifier - the one outstanding fetch is being discarded, so the
 //cache may abort its line fill instead of allocating wrong-path instructions.
 assign  o_I_SQUASH = fetch_drop;
+assign  o_IF_FLUSH = (ifid_clr && ifid.valid && ifid.fetch_fault) ||
+                     (if_accept && i_rsp_fault && !ifid_ld);
 
 ///////////////////////////////////////////////////////////
 //////  Interrupt Restart PC (commit-time architectural register)
@@ -3440,7 +3441,7 @@ always_ff @(posedge i_CLK or negedge i_RST_n) begin
         else if(ifid_clr)                     pair_ready <= 1'b0;
         else if(pair_serve)                   pair_ready <= 1'b0;
         if(pair_capture) begin
-            pair_pc   <= fetch_pc_eff;    //= the sibling's PC (see the rails invariant)
+            pair_pc   <= {fetch_pending_pc[31:2], 2'b10}; // exact odd-halfword sibling PC (immune to fetch_pc_eff drift)
             pair_inst <= i_rsp_sib;
             pair_pd   <= pd_fetch_sib;
         end

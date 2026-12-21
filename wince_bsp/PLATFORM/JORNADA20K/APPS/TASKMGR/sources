@@ -1,0 +1,11 @@
+RELEASETYPE=PLATFORM
+TARGETNAME=taskmgr
+TARGETTYPE=PROGRAM
+EXEENTRY=WinMainCRTStartup
+
+TARGETLIBS=\
+    $(_COMMONSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib \
+    $(_COMMONSDKROOT)\lib\$(_CPUINDPATH)\corelibc.lib \
+    $(_COMMONSDKROOT)\lib\$(_CPUINDPATH)\toolhelp.lib
+
+SOURCES=taskmgr.c

@@ -1,0 +1,28 @@
+;
+; Jornada-20K Platform BIB
+;
+
+MODULES
+;  Name            Path                                      Memory Type
+;  --------------  ----------------------------------------  -----------
+
+; @CESYSGEN IF CE_MODULES_DISPLAY
+IF BSP_NODISPLAY !
+    ddi_flat.dll   $(_FLATRELEASEDIR)\ddi_flat.dll           NK  SH
+ENDIF BSP_NODISPLAY !
+; @CESYSGEN ENDIF CE_MODULES_DISPLAY
+
+; @CESYSGEN IF CE_MODULES_KEYBD || CE_MODULES_POINTER
+; @CESYSGEN IF CE_MODULES_NOPKEYBOARD
+    kbdmouse.dll   $(_FLATRELEASEDIR)\KbdNopUS.dll           NK  SH
+; @CESYSGEN ENDIF CE_MODULES_NOPKEYBOARD
+; @CESYSGEN ENDIF CE_MODULES_KEYBD || CE_MODULES_POINTER
+
+    j20k_input.exe $(_FLATRELEASEDIR)\j20k_input.exe         NK  S
+    j20k_sd.dll    $(_FLATRELEASEDIR)\j20k_sd.dll            NK  SH
+    calc.exe       $(_FLATRELEASEDIR)\calc.exe               NK  S
+    taskmgr.exe    $(_FLATRELEASEDIR)\taskmgr.exe            NK  S
+
+FILES
+    calc.lnk       $(_FLATRELEASEDIR)\calc.lnk               NK  S
+    taskmgr.lnk    $(_FLATRELEASEDIR)\taskmgr.lnk            NK  S

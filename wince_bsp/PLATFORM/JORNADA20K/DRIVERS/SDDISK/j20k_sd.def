@@ -1,0 +1,13 @@
+LIBRARY j20k_sd
+
+EXPORTS
+    DSK_Init
+    DSK_Deinit
+    DSK_Open
+    DSK_Close
+    DSK_Read
+    DSK_Write
+    DSK_Seek
+    DSK_IOControl
+    DSK_PowerUp
+    DSK_PowerDown

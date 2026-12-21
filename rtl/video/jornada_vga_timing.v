@@ -1,40 +1,42 @@
-// Jornada-20K: 640x480p60 raster timing (25.2 MHz pixel clock).
-// Active display is centred 640x240 Jornada panel area.
+// Jornada-20K: Native 16:9 1280x720p60 (CEA-861) raster timing (74.25 MHz pixel clock).
+// Logical panel is 640x360 (crisp 2x2 integer scale into 1280x720).
 module jornada_vga_timing (
-    input  wire       clk_pixel,
-    input  wire       reset,
-    output reg [9:0]  x,
-    output reg [9:0]  y,
-    output wire       active,
-    output wire       hsync,
-    output wire       vsync,
-    output wire       panel_active,
-    output wire [9:0] panel_x,
-    output wire [8:0] panel_y
+    input  wire        clk_pixel,
+    input  wire        reset,
+    output reg  [10:0] x,
+    output reg  [9:0]  y,
+    output wire        active,
+    output wire        hsync,
+    output wire        vsync,
+    output wire        panel_active,
+    output wire [9:0]  panel_x,
+    output wire [8:0]  panel_y
 );
-    localparam H_ACTIVE=640, H_FRONT=16, H_SYNC=96, H_BACK=48;
-    localparam H_TOTAL=H_ACTIVE+H_FRONT+H_SYNC+H_BACK;
-    localparam V_ACTIVE=480, V_FRONT=10, V_SYNC=2, V_BACK=33;
-    localparam V_TOTAL=V_ACTIVE+V_FRONT+V_SYNC+V_BACK;
+    localparam H_ACTIVE = 1280, H_FRONT = 110, H_SYNC = 40, H_BACK = 220;
+    localparam H_TOTAL  = H_ACTIVE + H_FRONT + H_SYNC + H_BACK; // 1650
+    localparam V_ACTIVE = 720,  V_FRONT = 5,   V_SYNC = 5,  V_BACK = 20;
+    localparam V_TOTAL  = V_ACTIVE + V_FRONT + V_SYNC + V_BACK; // 750
 
     always @(posedge clk_pixel) begin
-        if (reset) begin x <= 0; y <= 0; end
-        else if (x == H_TOTAL-1) begin
-            x <= 0;
-            if (y == V_TOTAL-1) y <= 0;
-            else y <= y + 1'b1;
-        end else x <= x + 1'b1;
+        if (reset) begin
+            x <= 11'd0;
+            y <= 10'd0;
+        end else if (x == H_TOTAL - 1) begin
+            x <= 11'd0;
+            if (y == V_TOTAL - 1) y <= 10'd0;
+            else                  y <= y + 10'd1;
+        end else begin
+            x <= x + 11'd1;
+        end
     end
 
-    assign active = (x < H_ACTIVE) && (y < V_ACTIVE);
-    assign hsync = !((x >= H_ACTIVE+H_FRONT) &&
-                     (x < H_ACTIVE+H_FRONT+H_SYNC));
-    assign vsync = !((y >= V_ACTIVE+V_FRONT) &&
-                     (y < V_ACTIVE+V_FRONT+V_SYNC));
+    assign active       = (x < H_ACTIVE) && (y < V_ACTIVE);
+    // CEA-861 720p60 uses positive HSYNC / VSYNC polarity
+    assign hsync        = (x >= H_ACTIVE + H_FRONT) && (x < H_ACTIVE + H_FRONT + H_SYNC);
+    assign vsync        = (y >= V_ACTIVE + V_FRONT) && (y < V_ACTIVE + V_FRONT + V_SYNC);
 
-    // Jornada logical panel: 640x240, centred vertically in 640x480.
-    assign panel_active = active && (y >= 120) && (y < 360);
-    wire [9:0] panel_y_full = y - 10'd120;
-    assign panel_x = x;
-    assign panel_y = panel_y_full[8:0];
+    // Native 16:9 logical framebuffer: 640x360 (2x2 integer scaled to 1280x720)
+    assign panel_active = active;
+    assign panel_x      = x[10:1];
+    assign panel_y      = y[9:1];
 endmodule

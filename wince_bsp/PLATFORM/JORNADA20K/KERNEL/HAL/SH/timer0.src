@@ -1,0 +1,469 @@
+;
+; Copyright (c) Microsoft Corporation.  All rights reserved.
+;
+;
+; Use of this source code is subject to the terms of the Microsoft end-user
+; license agreement (EULA) under which you licensed this SOFTWARE PRODUCT.
+; If you did not accept the terms of the EULA, you are not authorized to use
+; this source code. For a copy of the EULA, please see the LICENSE.RTF on your
+; install media.
+;
+;
+;  Copyright(c) 1998,1999 SIC/Hitachi,Ltd.
+;
+;	Module Name:
+;
+;		timer0.src
+;
+;	Revision History:
+;
+;		26th April 1999		Released
+;
+
+	.list OFF
+	.include "kxshx.h"
+    .include "shx.inc"
+	.include "mobytel.inc"
+	.include "cc.inc"
+	.include "LEDMACRO.INC"
+	.list ON
+
+	.import	_fInterruptWakeup
+;
+; since SHx assembler doesn't take C style defines, we can't automatically
+; determine which version we are by include "bldver.h".
+; If you are compiling this file for SHx, make sure you change the following
+; line to:
+; CE_MAJOR_VER: .equ    3
+;
+CE_MAJOR_VER:   .equ    4
+
+; Note: this needs to match RESCHED_PERIOD in timer.h
+RESCHED_PERIOD: .equ  1         ; Reschedule period in ms
+
+CLOCK_LEDS:			.equ	0		; set to zero when Timer debug is complete
+
+TIMER_PERIOD:		.equ	1
+
+SYSINTR_NOP:		.equ	0
+SYSINTR_RESCHED:	.equ	1
+
+SYSINTR_DEVICES: .equ 8			;match with <nkintr.h>
+SYSINTR_TIMING: .equ SYSINTR_DEVICES+2	;match with <nkintr.h>
+
+
+	.section .data,data
+
+  .aif CLOCK_LEDS eq 1
+	.align	4
+LEDState .data.l	0
+  .aendi
+
+;--------------------------------------------------------
+; Interrupt activity on the LEDs
+;
+TICK_LEDS               .equ            0                     
+  .aif TICK_LEDS eq 1
+SYSTICK_LED_BASE        .equ            0xB1FFE03B
+PRFTICK_LED_BASE        .equ            0xB1FFE03F
+
+SysTick_LED             .data.l         0x2f    ; toggle '/' and '\'
+PrfTick_LED             .data.l         0x2f    ; toggle '/' and '\'
+TOGGLE_XOR              .equ            0x73
+  .aendi
+
+        .import _ProfilerHit
+        
+        .import _CurMSec
+        .import _CurTicks
+        .import _wNumInterrupts
+        .import _dwSPC
+        .import _dwIsrTime1
+        .import _dwIsrTime2
+        .import _fIntrTime
+        .import _dwReschedIncrement
+        .import _OEMClockFreq
+        .import _dwIntrTimeCountdownRef
+        .import _dwIntrTimeCountdown
+        .import _dwPerfCountHigh
+    .aif CE_MAJOR_VER == h'0003
+        .import _DiffMSec
+        .import _ticksleft
+        .import _dwSleepMin
+        .import _dwPreempt
+    .aelse
+        .import _dwReschedTime
+    .aendi
+
+
+
+	.section .text,code
+
+
+;-------------------------------------------------------------------------------
+; We make this a MACRO because it needs to be called from inside the
+; ISR and we don't want to waste a function call to do it.
+;
+; Value is returned in R0
+;-------------------------------------------------------------------------------
+        .macro  PERFCOUNT_MACRO 
+        
+        mov     #TMU_REGBASE, r2           ; (r2) = ptr to timer unit registers
+        mov.l   @(TMU_TCOR0_OFFSET,r2), r0      ; (r0) = Timer 0 constant
+        mov.l   @(TMU_TCNT0_OFFSET,r2), r2      ; (r2) = Timer 0 count
+        sub     r2, r0                  ; (r0) = Constant - count (ticks elapsed)
+        
+        .endm
+	LEAF_ENTRY _Timer0ISR
+	
+
+	.aif CLOCK_LEDS eq 1
+
+;
+; This display routine is way more complex than it
+; needs to be. It is an example of how to build a
+; relative branch table.
+;
+; The use of the BRAF instruction allows code to
+; run in any memory context
+;
+	mov.l	#LEDState,r0
+	mov.l	@r0,r1
+	add		#1,r1
+	mov.l	r1,@r0
+
+	mov		r1,r0
+	tst		#0x3F,r0		; Test the bottom six bits for zero.
+	bt		TickDisplay		; This give a 1.6 second period for the display tick.
+
+	mov.l	#DoneStr-$-6,r1	; This is the same kind of problem as the
+	braf	r1				; branch table. The PC for the BRAF is +6
+	nop						; from the location of the MOV.L instruction.
+
+TickDisplay:
+	mov		#-4,r0
+	shad	r0,r1
+	mov		#0x0C,r0		; r1 is the index in to the branch table.
+	and		r0,r1			; It is quad byte aligned.
+
+	mov.l	#BranchTable,r0
+	mov.l	@(r1,r0),r0		; Get the relative branch value
+Branch_instruction:
+	braf	r0
+	nop
+
+
+; This relative address calculation is tricky
+; because the assembler will not place a label
+; correctly after a BRAF instruction.
+; The assembler like to put literal pools after
+; branch instruction and before any labels.
+;
+; This branch table uses the location of the
+; BRAF instruction and adjusts the value because
+; the PC at the time of execution is +4 from the
+; location of the BRAF instruction.
+
+BranchTable:
+	.align	4
+	.data.l	Str_00-Branch_instruction-4		
+	.data.l	Str_01-Branch_instruction-4		
+	.data.l	Str_02-Branch_instruction-4		
+	.data.l	Str_03-Branch_instruction-4
+
+Str_00:
+	DISPLAY_8_STR  "3rdRAIL "
+	mov.l	#DoneStr-$-6,r1		; This is the same kind of problem as the
+	braf	r1					; branch table. The PC for the BRAF is +6
+	nop							; from the location of the MOV.L instruction.
+
+Str_01:
+	DISPLAY_8_STR  "Harp7709"
+	mov.l	#DoneStr-$-6,r1
+	braf	r1
+	nop
+
+Str_02:
+	DISPLAY_8_STR  "H350b V1"
+	mov.l	#DoneStr-$-6,r1
+	braf	r1
+	nop
+
+Str_03:
+	DISPLAY_8_STR  "Hitachi "
+	mov.l	#DoneStr-$-6,r1
+	braf	r1
+	nop
+
+DoneStr:
+	.aendi
+        
+        ;-------------------------------------------------------
+        ; Check for IntrTime measurements (COMMON)
+        ;
+        mov     #_fIntrTime, r1         ; (r1) = ptr to fIntrTime gate
+        mov     @r1, r6                 ; (r6) = fIntrTime
+        tst     r6, r6
+        bt      skip_isrtime1
+        
+        ;-------------------------------------------------------
+        ; Get ISR latency and saved program counter (INTRTIME)
+        ;
+        PERFCOUNT_MACRO                 ; (r0) = PerfCountSinceTick()
+        mov     #_dwIsrTime1, r1
+        mov     r0, @r1                 ; dwIsrTime1 = (r0)
+                       
+        stc     spc, r0
+        mov     #_dwSPC, r1
+        mov.l   r0, @r1                 ; Save Program Counter
+        
+        mov     #_wNumInterrupts, r0    ; (r0) = addr of interrupt counter
+        mov     @r0, r1                 ; (r1) = interrupt counter
+        add     #1, r1                  ; Increment counter
+        mov     r1, @r0                 ; Save interrupt counter
+
+skip_isrtime1:                      
+        ;-------------------------------------------------------
+        ; Clear the timer interrupt (COMMON)
+        ;
+        mov     #TMU_REGBASE, r1           ; (r1) = ptr to timer unit registers
+        mov.w   @(TMU_TCR0_OFFSET,r1), r0
+tisr10: and     #h'ff, r0               ; clear timer underflowed flag
+        mov.w   r0, @(TMU_TCR0_OFFSET,r1)       ;  & and set new tcr0 value
+        mov     #1, r3
+        mov.w   @(TMU_TCR0_OFFSET,r1), r0
+        shll8   r3                      ; (r3) = 0x100 (underflow bit)
+        tst     r3, r0
+        bf      tisr10                  ; bit not clear, go clear it again!
+        
+        ;-------------------------------------------------------
+        ; Blink the discrete LED's (COMMON)
+        ;
+;        mov     #LED_DISCRETE, r1       ; (r1) = LED address
+;        mov.l   @r1, r0
+;        add     #1,r0
+;        and     #h'ff,r0                ; restrict change to lights only
+;        mov.l   r0, @r1                 ; put it in lights
+        
+        ;-------------------------------------------------------
+    .aif CE_MAJOR_VER == h'0003
+        ; Update CurMSec and DiffMSec (COMMON)
+        ;
+        mov     #_CurMSec, r2           ; (r2) = ptr to counters
+        mov.l   @r2, r3                 ; (r3) = current millisecond count
+        mov     #_DiffMSec, r0          ; (r0) = ptr to DiffMSec
+        mov.l   @r0, r1                 ; (r1) = millisecond delta
+        
+        add     #RESCHED_PERIOD, r3
+        add     #RESCHED_PERIOD, r1
+        
+        mov.l   r3, @r2                 ; update current millisecond counter
+        mov.l   r1, @r0                 ; update millisecond delta        
+    .aelse
+        ; Update CurMSec (COMMON)
+        ;
+        mov     #_CurMSec, r0           ; (r0) = ptr to counters
+        mov.l   @r0, r1                 ; (r1) = current millisecond count
+        
+        add     #RESCHED_PERIOD, r1
+        
+        mov.l   r1, @r0                 ; update current millisecond counter
+    .aendi
+        ;-------------------------------------------------------
+        ; Update CurTicks (COMMON)
+        ;
+        mov     #_CurTicks, r0          ; (r0) = ptr to CurTicks
+        mov.l   @r0, r2                 ; (r2) = CurTicks lower DWORD
+        mov     #_dwReschedIncrement, r3; (r3) = ptr to dwReschedIncrement
+        mov.l   @r3, r3                 ; (r3) = number of ticks per resched
+        clrt
+        addc.l  r3, r2                  ; increment tick count by resched period
+        bf/s    nocarry                 ; skip next section if no carry
+        mov.l   r2, @r0                 ; update CurTicks lower DWORD
+        mov.l   @(4,r0), r2             ; (r2) = CurTicks upper DWORD
+        mov     #1, r3                  ; (r3) = 1
+        add.l   r3, r2                  ; carry to upper DWORD
+        mov.l   r2, @(4,r0)             ; update CurTicks upper DWORD
+        
+nocarry:        
+                
+        tst     r6, r6                  ; (r6) = fIntrTime
+        bt      normal
+        
+        ;-------------------------------------------------------
+        ; Check the countdown (INTRTIME)
+        ;
+        mov     #_dwIntrTimeCountdown, r2
+        mov     @r2, r0                 ; (r0) = dwIntrTimeCountdown
+        add     #-1, r0
+        tst     r0, r0
+        bf/s    normal
+        mov     r0, @r2                 ; dwIntrTimeCountdown--
+                
+        mov     #_dwIntrTimeCountdownRef, r0
+        mov     @r0, r0                 ; (r0) = dwIntrTimeCountdownRef
+        mov     r0, @r2                 ; Countdown = Reference
+        
+        ; Zero wNumInterrupts, which counts interrupts since SYSINTR_TIMING
+        mov     #_wNumInterrupts, r0    ; (r0) = addr of interrupt counter
+        mov     #0, r1                  ; (r1) = 0
+        mov     r1, @r0                 ; Zero interrupt counter
+        
+        ;-------------------------------------------------------
+        ; Get end-of-ISR time. (INTRTIME)
+        ;
+        PERFCOUNT_MACRO                 ; (r0) = PerfCountSinceTick()
+        mov     #_dwIsrTime2, r2
+        mov     r0, @r2                 ; dwIsrTime2 = (r0)
+
+        .aif CLOCK_LEDS eq 3
+        ;-------------------------------------------------------
+        ; Verification of INTRTIMEs with a Logic Analyzer (INTRTIME)
+        ;
+;Davli
+;        mov     #h'A4060014, r2         ; (r1) = Debug LED address
+;        mov.l   #h'12340001, r0         ; 
+;        mov.l   r0, @r2                 ; Capture on Logic Analyzer
+        .aendi
+        
+	mov		#(_fInterruptWakeup + SYSINTR_TIMING), r0	; fInterruptWakeup array
+	mov	        #1, r1
+        mov.b           r1,@r0
+
+        mov     #SYSINTR_TIMING, r0
+        rts
+        nop
+                
+        ;-------------------------------------------------------
+        ; Normal processing (NORMAL)
+
+    .aif CE_MAJOR_VER == h'0003
+        ; (cedar)
+        ; (r1) = DiffMSec
+        ;
+normal: 
+        mov     #_ticksleft, r0
+        mov     @r0, r0
+        cmp/EQ  #0, r0
+        bf      doresched
+
+        mov     #_dwSleepMin, r0
+        mov     @r0, r0
+        cmp/EQ  #0,r0
+        bt      part2
+        cmp/ge  r0, r1
+        bt      doresched
+part2:
+        mov     #_dwPreempt, r0
+        mov     @r0, r0
+        cmp/EQ  #0, r0
+        bt      noresched
+        cmp/ge  r0, r1
+        bt      doresched
+
+    .aelse
+        ; (dougfir or later)
+        ; (r1) = CurMSec
+        ;
+normal: 
+    .aif TICK_LEDS eq 1
+        ;
+        ; Show interrupt activity for the system tick on the LED.
+        ;
+        mov     #SYSTICK_LED_BASE, r2
+        mov     #SysTick_LED, r3
+        mov.b   @r3, r0
+        xor     #TOGGLE_XOR, r0
+        mov.b   r0, @r3
+        mov.b   r0, @r2
+    .aendi
+        
+        mov     #_dwReschedTime, r0 ; r0 = &dwReschedTime
+        mov     @r0, r0         ; r0 == dwReschedTime
+        sub     r1, r0          ; r0 == dwReschedTime - CurMSec
+        mov     #0, r2          ; r2 == 0
+        cmp/ge  r0, r2          ; (int) (dwReschedTime - CurMSec) <= 0?
+        bt      doresched       ;   reschedule if true
+    .aendi
+
+noresched:
+        rts
+        mov     #SYSINTR_NOP, r0
+
+doresched:
+	mov		#(_fInterruptWakeup + SYSINTR_RESCHED), r0	; fInterruptWakeup array
+	mov	        #1, r1
+        mov.b           r1,@r0
+
+        rts
+        mov     #SYSINTR_RESCHED, r0    ; must set reschedule flag
+        .endf
+
+
+;-------------------------------------------------------------------------------
+;-------------------------------------------------------------------------------
+        LEAF_ENTRY _Timer2ISR
+        
+        ;-------------------------------------------------------
+        ; Clear the timer interrupt
+        ;
+        mov     #(TMU_REGBASE + TMU_TCR2_OFFSET), r1  ; (r1) = ptr to timer unit registers
+        mov.w   @r1, r0
+tisr1:  and     #h'ff, r0               ; clear timer underflowed flag
+        mov.w   r0, @r1                 ;  & and set new tcr0 value
+        mov     #1, r3
+        mov.w   @r1, r0
+        shll8   r3                      ; (r3) = 0x100 (underflow bit)
+        tst     r3, r0
+        bf      tisr1                  ; bit not clear, go clear it again!
+
+        sts     PR, @-r15               ; save current return address
+        mov     r14, @-r15
+        mov     r13, @-r15
+        mov     r12, @-r15
+        mov     r11, @-r15
+        mov     r10, @-r15
+        mov     r9, @-r15
+        mov     r8, @-r15
+        mov     r7, @-r15
+        mov     r5, @-r15
+        mov     r4, @-r15
+        add     #-16, r15
+
+        stc     SPC, r4                 ; r4= saved program counter
+        mov     #_ProfilerHit, r0
+        jsr     @r0
+        nop
+        
+        add     #16, r15
+        mov     @r15+, r4
+        mov     @r15+, r5
+        mov     @r15+, r7
+        mov     @r15+, r8
+        mov     @r15+, r9
+        mov     @r15+, r10
+        mov     @r15+, r11
+        mov     @r15+, r12
+        mov     @r15+, r13
+        mov     @r15+, r14
+        lds     @r15+, PR               ; Restore return address
+    
+    .aif TICK_LEDS eq 1
+        ;
+        ; Show interrupt activity for the profiler on the LED.
+        ;
+        mov     #PRFTICK_LED_BASE, r2
+        mov     #PrfTick_LED, r1
+        mov.b   @r1, r0
+        xor     #TOGGLE_XOR, r0
+        mov.b   r0, @r1
+        mov.b   r0, @r2
+    .aendi
+        
+        rts
+        mov     #SYSINTR_NOP, r0
+    
+        .endf
+
+        .end
+

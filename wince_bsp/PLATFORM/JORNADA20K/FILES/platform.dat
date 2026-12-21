@@ -1,0 +1,11 @@
+;
+; Jornada-20K Platform DAT (Desktop & Start Menu shortcuts)
+;
+
+root:-Directory("\Windows")
+Directory("\Windows"):-Directory("Programs")
+Directory("\Windows"):-Directory("Desktop")
+Directory("\Windows\Programs"):-File("Calculator.lnk","\Windows\calc.lnk")
+Directory("\Windows\Programs"):-File("Task Manager.lnk","\Windows\taskmgr.lnk")
+Directory("\Windows\Desktop"):-File("Calculator.lnk","\Windows\calc.lnk")
+Directory("\Windows\Desktop"):-File("Task Manager.lnk","\Windows\taskmgr.lnk")
