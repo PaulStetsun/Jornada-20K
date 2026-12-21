@@ -1,7 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://paulstetsun.github.io/Jornada-20K/</loc>
     <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://paulstetsun.github.io/Jornada-20K/images/wince_desktop.jpg</image:loc>
+      <image:title>Microsoft Windows CE .NET 4.20 Desktop on Sipeed Tang Nano 20K FPGA</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://paulstetsun.github.io/Jornada-20K/images/storage_card.jpg</image:loc>
+      <image:title>MicroSD Storage Card in Windows CE Explorer on Jornada-20K</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://paulstetsun.github.io/Jornada-20K/images/system_properties.jpg</image:loc>
+      <image:title>Windows CE .NET 4.20 System Properties Build 1088 on SH-3 FPGA</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://paulstetsun.github.io/Jornada-20K/images/memory_properties.jpg</image:loc>
+      <image:title>Windows CE 4.20 Memory Allocation 3308 KB Program Memory</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://paulstetsun.github.io/Jornada-20K/images/control_panel.jpg</image:loc>
+      <image:title>Windows CE 4.20 Control Panel with Persistent Hive-Based Registry</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://paulstetsun.github.io/Jornada-20K/images/freecell.jpg</image:loc>
+      <image:title>FreeCell Running Natively on Jornada-20K 720p60 HDMI</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://paulstetsun.github.io/Jornada-20K/images/hardware_setup.jpg</image:loc>
+      <image:title>Sipeed Tang Nano 20K and Raspberry Pi Pico MiSTle FPGA Companion Setup</image:title>
+    </image:image>
   </url>
 </urlset>
