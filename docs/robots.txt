@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://paulstetsun.github.io/Jornada-20K/sitemap.xml
+Sitemap: https://paulstetsun.github.io/WinCE-SH3-Tang-Nano-20K/sitemap.xml

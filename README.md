@@ -1,4 +1,4 @@
-# Jornada-20K — Native Hitachi SH-3 (SH7709S) Windows CE 4.20 PC on Sipeed Tang Nano 20K
+# WinCE-SH3-Tang-Nano-20K (Jornada-20K) — Native Hitachi SH-3 Windows CE 4.20 PC on Sipeed Tang Nano 20K
 
 [![FPGA](https://img.shields.io/badge/FPGA-Gowin_GW2AR--LV18QN88C8/I7-blue)](https://wiki.sipeed.com/hardware/en/tang/tang-nano-20k/nano-20k.html)
 [![CPU](https://img.shields.io/badge/CPU-Hitachi_SH7709S_(SH--3)_@_24.75_MHz-success)](#1-clock-architecture--cpu-performance-tuning-2475-mhz--rsp_pair)
@@ -12,7 +12,7 @@ A complete, hardware-verified **Hitachi SH7709S (SuperH SH-3) + HD64461** handhe
 
 This is **not** a software emulator or Linux container — the **32-bit SH-3 CPU**, **128-entry BSRAM MMU/TLB**, **16 KB 4-way unified cache**, **HD64461 companion controller**, **720p60 HDMI framebuffer with dynamic 32×32 Windows XP hardware cursors**, **32-bit SDR SDRAM arbiter**, and **MicroSD SPI controller** execute as native RTL inside a single \$20 Gowin FPGA.
 
-🌐 **Project Showcase Page:** [https://paulstetsun.github.io/Jornada-20K/](https://paulstetsun.github.io/Jornada-20K/)
+🌐 **Project Showcase Page:** [https://paulstetsun.github.io/WinCE-SH3-Tang-Nano-20K/](https://paulstetsun.github.io/WinCE-SH3-Tang-Nano-20K/)
 
 **Quick Navigation:**
 [📸 Hardware & Software Gallery](#-hardware--software-gallery) • [🙏 Upstream Credits](#-acknowledgements--upstream-projects) • [🚀 Step-by-Step Setup Guide](#-beginners-step-by-step-quick-start-guide) • [🔌 RP2040 Companion Wiring](#step-3-connect-a-usb-keyboard--mouse-via-mistle-fpga-companion) • [💾 MicroSD & Persistent Hive Registry](#-microsd-storage-card--persistent-hive-based-registry) • [🧠 Architecture Diagram](#-system-architecture) • [📊 FPGA Resource Usage](#-fpga-resource-utilization-gw2ar-lv18qn88c8i7) • [🛠️ Full Technical Changelog](#️-complete-technical-changelog) • [📌 Pinout](#-complete-tang-nano-20k-pinout-constraintsjornada_20kcst) • [🔨 Build from Source](#-building-from-source)
@@ -255,10 +255,22 @@ See [`WINCE42_BUILD_GUIDE.md`](WINCE42_BUILD_GUIDE.md) for the complete **Window
 
 ---
 
-## 📜 License
+## 📜 License, Trademarks & Legal Disclaimer
 
+### Open-Source Licenses
 - **HyperSquid3 (`HS3`) SH-3 Core (`rtl/cpu/hs3/`):** Upstream BSD License (© **ika-musume**).
 - **SimpleVOut (SVO) HDMI Encoder (`rtl/vendor/hdmi/`):** ISC License (© **Clifford Wolf**).
 - **SDRAM Controller (`rtl/memory/sdram32.v`):** Apache-2.0 License (derived from **nand2mario**).
 - **MiSTle FPGA Companion Protocol (`rtl/vendor/companion/`):** **Till Harbaum & MiSTle-Dev Contributors**.
-- **Jornada-20K SoC Integration, HD64461, Boot ROM & Documentation:** MIT License (© **Paul Stetsun**).
+- **WinCE-SH3-Tang-Nano-20K (`Jornada-20K`) SoC Integration, HD64461, Boot ROM, Open-Source BSP (`wince_bsp/`) & Documentation:** MIT License (© **Paul Stetsun**).
+
+### Trademarks & Third-Party Copyrights
+- **Microsoft®, Windows®, Windows CE®, Windows CE .NET®, Windows XP®, WordPad, FreeCell, and all related operating system logos, icons, and visual assets** shown in demonstration photographs are registered trademarks and copyrighted property of **Microsoft Corporation**.
+- **HP®** and **Jornada®** are registered trademarks of **HP Inc.**
+- **SuperH™, SH-3, SH7709S, and HD64461** are trademarks of **Renesas Electronics Corporation / Hitachi, Ltd.**
+- **Tang Nano 20K** is a trademark of **Sipeed**; **GW2AR** is a trademark of **Gowin Semiconductor Corp.**
+- This project is an **independent, non-commercial, educational open-source hardware experiment**. It is **not affiliated with, endorsed by, or sponsored by** Microsoft Corporation, HP Inc., Renesas Electronics, Gowin Semiconductor, or Sipeed.
+- **No proprietary Microsoft Windows CE binaries, ROMs, or copyrighted third-party software are hosted or distributed** in this repository or its releases. All screenshots are provided solely for educational and technical demonstration of hardware compatibility.
+
+### Disclaimer of Warranty & Limitation of Liability
+THIS HARDWARE DESIGN, BITSTREAM, BSP SOURCE CODE, AND DOCUMENTATION ARE PROVIDED **"AS IS"**, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, HARDWARE DAMAGE, DATA LOSS, OR OTHER LIABILITY ARISING FROM THE USE OR MISUSE OF THIS PROJECT. YOU ARE SOLELY RESPONSIBLE FOR COMPLYING WITH APPLICABLE SOFTWARE LICENSES FOR ANY OPERATING SYSTEM OR APPLICATION YOU RUN ON YOUR OWN HARDWARE.
