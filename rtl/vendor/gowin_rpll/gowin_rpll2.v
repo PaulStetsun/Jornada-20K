@@ -7,16 +7,16 @@
 //Device Version: C
 //Created Time: Mon Aug 17 15:03:46 2026
 
-module Gowin_rPLL2 (clkout, lock, clkin, reset);
+module Gowin_rPLL2 (clkout, clkoutd3, lock, clkin, reset);
 
 output clkout;
+output clkoutd3;
 output lock;
 input clkin;
 input reset;
 
 wire clkoutp_o;
 wire clkoutd_o;
-wire clkoutd3_o;
 wire gw_gnd;
 
 assign gw_gnd = 1'b0;
@@ -26,7 +26,7 @@ rPLL rpll_inst (
     .LOCK(lock),
     .CLKOUTP(clkoutp_o),
     .CLKOUTD(clkoutd_o),
-    .CLKOUTD3(clkoutd3_o),
+    .CLKOUTD3(clkoutd3),
     .RESET(reset),
     .RESET_P(gw_gnd),
     .CLKIN(clkin),
@@ -41,11 +41,11 @@ rPLL rpll_inst (
 
 defparam rpll_inst.FCLKIN = "27";
 defparam rpll_inst.DYN_IDIV_SEL = "false";
-defparam rpll_inst.IDIV_SEL = 2;
+defparam rpll_inst.IDIV_SEL = 3;
 defparam rpll_inst.DYN_FBDIV_SEL = "false";
-defparam rpll_inst.FBDIV_SEL = 13;
+defparam rpll_inst.FBDIV_SEL = 54;
 defparam rpll_inst.DYN_ODIV_SEL = "false";
-defparam rpll_inst.ODIV_SEL = 4;
+defparam rpll_inst.ODIV_SEL = 2;
 defparam rpll_inst.PSDA_SEL = "0000";
 defparam rpll_inst.DYN_DA_EN = "true";
 defparam rpll_inst.DUTYDA_SEL = "1000";

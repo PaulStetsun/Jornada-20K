@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://paulstetsun.github.io/Jornada-20K/sitemap.xml

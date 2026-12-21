@@ -5,60 +5,12 @@ on:
   push:
   pull_request:
 jobs:
-  ce-image-tools:
+  mouse-touch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test Windows CE MSBIN image validator
-        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
-      - name: Test freestanding sector-streaming CE loader
-        run: |
-          cc -std=c99 -Wall -Wextra -Werror -O2 \
-            -Isoftware/ce_bsp software/ce_bsp/ce_msbin_loader.c \
-            tests/test_ce_msbin_loader.c -o ce_msbin_loader_test
-          ./ce_msbin_loader_test
-      - name: Test CEBOOT manifest parser
-        run: |
-          cc -std=c99 -Wall -Wextra -Werror -O2 \
-            -Isoftware/ce_bsp software/ce_bsp/ce_boot_manifest.c \
-            tests/test_ce_boot_manifest.c -o ce_boot_manifest_test
-          ./ce_boot_manifest_test
-
-  platform-io:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install SuperH binutils and compiler
-        run: sudo apt-get update && sudo apt-get install -y binutils-sh4-linux-gnu gcc-sh4-linux-gnu
-      - name: Compile freestanding SH-3 native microSD driver
-        run: |
-          sh4-linux-gnu-gcc -mb -m4-nofpu -std=c99 -ffreestanding -fno-builtin \
-            -Wall -Wextra -Werror -O2 \
-            -Isoftware/ce_bsp -c software/ce_bsp/sh7709_sdc.c -o sh7709_sdc.o
-          cc -std=c99 -Wall -Wextra -Werror -O2 -DSH7709_SDC_TEST \
-            -Isoftware/ce_bsp software/ce_bsp/sh7709_sdc.c \
-            tests/test_sh7709_sdc.c -o sh7709_native_sd_test
-          ./sh7709_native_sd_test
-          sh4-linux-gnu-gcc -mb -m4-nofpu -std=c99 -ffreestanding -fno-builtin \
-            -Wall -Wextra -Werror -O2 \
-            -Isoftware/ce_bsp -c software/ce_bsp/ce_msbin_loader.c -o ce_msbin_loader.o
-          sh4-linux-gnu-gcc -mb -m4-nofpu -std=c99 -ffreestanding -fno-builtin \
-            -Wall -Wextra -Werror -O2 \
-            -Isoftware/ce_bsp -c software/ce_bsp/ce_boot_manifest.c -o ce_boot_manifest.o
-          sh4-linux-gnu-gcc -mb -m4-nofpu -std=c99 -ffreestanding -fno-builtin \
-            -Wall -Wextra -Werror -O2 \
-            -Isoftware/ce_bsp -c software/ce_bsp/sh7709_msbin_loader.c -o sh7709_msbin_loader.o
-          sh4-linux-gnu-objdump -d sh7709_sdc.o > sh7709_sdc.dis
-          sh4-linux-gnu-objdump -d ce_msbin_loader.o > ce_msbin_loader.dis
-          sh4-linux-gnu-objdump -d ce_boot_manifest.o > ce_boot_manifest.dis
-          sh4-linux-gnu-objdump -d sh7709_msbin_loader.o > sh7709_msbin_loader.dis
-          grep -q '<sh7709_sdc_read_sector>' sh7709_sdc.dis
-          grep -q '<sh7709_sdc_write_sector>' sh7709_sdc.dis
-          grep -q '<ce_msbin_load>' ce_msbin_loader.dis
-          grep -q '<ce_boot_manifest_parse>' ce_boot_manifest.dis
-          grep -q '<sh7709_load_ce_msbin>' sh7709_msbin_loader.dis
-          grep -q '<sh7709_load_ce_msbin_from_manifest>' sh7709_msbin_loader.dis
-
+      - name: Install SuperH binutils
+        run: sudo apt-get update && sudo apt-get install -y binutils-sh4-linux-gnu
       - name: Assemble Jornada SH-3 boot ROM
         run: |
           chmod +x tools/build_bootrom.sh
@@ -106,7 +58,9 @@ jobs:
         run: |
           iverilog -g2012 -s tb_jornada_smoke -o smoke.vvp \
             rtl/video/jornada_vga_timing.v \
+            rtl/input/jornada_companion_mouse.v \
             rtl/input/jornada_ps2_keyboard.v \
+            rtl/input/jornada_mouse_touch.v \
             sim/tb_jornada_smoke.v
       - name: Run smoke test
         run: vvp smoke.vvp
@@ -139,39 +93,6 @@ jobs:
             sim/tb_jornada_ps2_keyboard.v
       - name: Run PS/2 keyboard matrix test
         run: vvp ps2_keyboard.vvp
-
-      - name: Compile Companion HID keyboard matrix test
-        run: |
-          iverilog -g2012 -s tb_jornada_companion_keyboard -o companion_keyboard.vvp \
-            rtl/input/jornada_companion_keyboard.v \
-            sim/tb_jornada_companion_keyboard.v
-      - name: Run Companion HID keyboard matrix test
-        run: vvp companion_keyboard.vvp
-
-      - name: Compile SH7709 ADC register test
-        run: |
-          iverilog -g2012 -s tb_sh7709s_adc -o adc.vvp \
-            rtl/cpu/hs3/peri/sh7709s_adc.sv \
-            sim/tb_sh7709s_adc.v
-      - name: Run SH7709 ADC register test
-        run: vvp adc.vvp
-
-      - name: Compile native SH7709 microSD SPI host test
-        run: |
-          iverilog -g2012 -s tb_sh7709s_spi_sd -o sd_spi.vvp \
-            rtl/cpu/hs3/peri/sh7709s_spi_sd.sv \
-            sim/tb_sh7709s_spi_sd.v
-      - name: Run native SH7709 microSD SPI host test
-        run: vvp sd_spi.vvp
-
-      - name: Compile Companion SPI to Jornada integration test
-        run: |
-          iverilog -g2012 -s tb_companion_spi_to_jornada -o companion_jornada.vvp \
-            rtl/vendor/companion/mcu_spi.v \
-            rtl/input/jornada_companion_keyboard.v \
-            sim/tb_companion_spi_to_jornada.v
-      - name: Run Companion SPI to Jornada integration test
-        run: vvp companion_jornada.vvp
 
   hs3-cpu-core:
     runs-on: ubuntu-latest
@@ -215,8 +136,9 @@ jobs:
             rtl/memory/jornada_sh7709s_sdram_pins.v \
             rtl/video/jornada_vga_timing.v \
             rtl/video/jornada_test_pattern.v \
+            rtl/input/jornada_companion_mouse.v \
             rtl/input/jornada_ps2_keyboard.v \
-            rtl/input/jornada_companion_keyboard.v \
+            rtl/input/jornada_mouse_touch.v \
             rtl/vendor/companion/mcu_spi.v \
             rtl/vendor/hdmi/svo_tmds.v \
             rtl/jornada_sh7709s_top.sv

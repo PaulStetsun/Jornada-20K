@@ -17,33 +17,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "Jornada_20K.gprj"
 BUILD = ROOT / "build.tcl"
-PROCESS_CONFIG = ROOT / "impl" / "Jornada_20K_process_config.json"
 
 EXPECTED_DEVICE = "GW2AR-18C"
 EXPECTED_PART = "GW2AR-LV18QN88C8/I7"
 EXPECTED_TOP = "jornada_sh7709s_top"
 LEGACY_BRINGUP_TOP = "rtl/jornada_bringup_top.v"
-
-# Snapshot of the package-pin assignments in the author's Next186
-# Tang Nano 20K reference CST. Treat these as a compatibility contract:
-# shared cables/Companion/SD/UART/audio wiring must not silently move.
-EXPECTED_NEXT186_PIN_MAP = {
-    "clk27M": "4",
-    "BTN[0]": "88", "BTN[1]": "87",
-    "spi_pup[0]": "80", "spi_pup[1]": "85",
-    "usart_tx": "69", "usart_rx": "70",
-    "ps2_kb_clk": "27", "ps2_kb_dat": "28",
-    "sigma_l": "29", "sigma_r": "30",
-    "tmds_clk_p": "33,34",
-    "tmds_d_p[0]": "35,36",
-    "tmds_d_p[1]": "37,38",
-    "tmds_d_p[2]": "39,40",
-    "spi_clk": "83", "spi_mosi": "82", "spi_miso": "84", "mmc_ncs": "81",
-    "LED[5]": "20", "LED[4]": "19", "LED[3]": "18",
-    "LED[2]": "17", "LED[1]": "16", "LED[0]": "15",
-    "mcu_spi_csn": "56", "mcu_spi_sck": "54",
-    "mcu_spi_mosi": "41", "mcu_spi_miso": "42", "mcu_spi_irq": "51",
-}
 
 REQUIRED_FILES = {
     "rtl/jornada_sh7709s_top.sv",
@@ -51,10 +29,8 @@ REQUIRED_FILES = {
     "rtl/memory/jornada_sh7709s_sdram_clock.v",
     "rtl/memory/jornada_sh7709s_sdram_pins.v",
     "rtl/input/jornada_ps2_keyboard.v",
-    "rtl/input/jornada_companion_keyboard.v",
-    "rtl/cpu/hs3/peri/sh7709s_adc.sv",
-    "rtl/cpu/hs3/peri/sh7709s_spi_sd.sv",
-    "rtl/vendor/gowin_sp/gowin_sp_256x8.v",
+    "rtl/input/jornada_companion_mouse.v",
+    "rtl/input/jornada_mouse_touch.v",
     "rtl/video/jornada_vga_timing.v",
     "rtl/video/jornada_test_pattern.v",
     "constraints/Jornada_20K.cst",
@@ -72,19 +48,6 @@ def main() -> None:
         fail(f"missing project file: {PROJECT.relative_to(ROOT)}")
     if not BUILD.is_file():
         fail(f"missing build script: {BUILD.relative_to(ROOT)}")
-    if not PROCESS_CONFIG.is_file():
-        fail(f"missing Gowin GUI process configuration: {PROCESS_CONFIG.relative_to(ROOT)}")
-
-    try:
-        process_config = __import__("json").loads(PROCESS_CONFIG.read_text(encoding="utf-8"))
-    except (ValueError, OSError) as exc:
-        fail(f"invalid Gowin process configuration: {exc}")
-    if process_config.get("Verilog_Standard") != "Vlg_Std_Sysv2017":
-        fail("Gowin GUI process configuration must select SystemVerilog 2017")
-    if process_config.get("TopModule") != EXPECTED_TOP:
-        fail(f"Gowin GUI process configuration must select top module {EXPECTED_TOP}")
-    if process_config.get("OUTPUT_BASE_NAME") != "Jornada_20K":
-        fail("Gowin GUI process configuration has the wrong output base name")
 
     try:
         project_xml = ET.parse(PROJECT)
@@ -145,8 +108,6 @@ def main() -> None:
         fail(f"build.tcl does not select top module {EXPECTED_TOP}")
     if "run all" not in build_text:
         fail("build.tcl does not invoke the complete Gowin flow (run all)")
-    if "set_option -verilog_std sysv2017" not in build_text:
-        fail("build.tcl does not enable SystemVerilog 2017")
 
     top_text = (ROOT / "rtl/jornada_sh7709s_top.sv").read_text(encoding="utf-8")
     if not re.search(rf"\bmodule\s+{re.escape(EXPECTED_TOP)}\b", top_text):
@@ -166,34 +127,10 @@ def main() -> None:
     if unknown_ports:
         fail("CST references signals not declared as top-level ports: " + ", ".join(unknown_ports))
 
-    # Parse IO_LOC statements and compare the complete shared-board pinout.
-    actual_pin_map = {
-        name: re.sub(r"\s+", "", location)
-        for name, location in re.findall(
-            r'\bIO_LOC\s+"([^"]+)"\s+([^;]+);', constraint_text
-        )
-    }
-    missing_locations = sorted(set(EXPECTED_NEXT186_PIN_MAP) - set(actual_pin_map))
-    moved_locations = sorted(
-        f"{name}: expected {expected}, found {actual_pin_map.get(name, '<missing>')}"
-        for name, expected in EXPECTED_NEXT186_PIN_MAP.items()
-        if actual_pin_map.get(name) != expected
-    )
-    missing_ports = sorted(
-        {name.split("[", 1)[0] for name in EXPECTED_NEXT186_PIN_MAP} - declared_ports
-    )
-    if missing_locations:
-        fail("Next186-compatible IO_LOC entries missing: " + ", ".join(missing_locations))
-    if moved_locations:
-        fail("Next186 physical pinout mismatch: " + "; ".join(moved_locations))
-    if missing_ports:
-        fail("Next186-compatible top-level ports missing: " + ", ".join(missing_ports))
-
     print(
         "PASS: Gowin project preflight "
         f"({len(entries)} enabled files, {len(hs3_rtl)} HS3 SystemVerilog files, "
-        f"{EXPECTED_PART}, top={EXPECTED_TOP}, SystemVerilog 2017, "
-        f"{len(constrained)} constrained port names). "
+        f"{EXPECTED_PART}, top={EXPECTED_TOP}, {len(constrained)} constrained port names)."
     )
     print("NOTE: synthesis, place-and-route, timing closure and board operation still require Gowin EDA and hardware.")
 

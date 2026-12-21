@@ -7,15 +7,13 @@
   <FileList>
     <File path="rtl/jornada_sh7709s_top.sv" type="file.verilog" enable="1"/>
     <File path="rtl/boot/jornada_boot_rom.v" type="file.verilog" enable="1"/>
-    <File path="rtl/memory/jornada_sh7709s_sdram_clock.v" type="file.verilog" enable="1"/>
-    <File path="rtl/memory/jornada_sh7709s_sdram_pins.v" type="file.verilog" enable="1"/>
+    <File path="rtl/memory/sdram32.v" type="file.verilog" enable="1"/>
+    <File path="rtl/memory/jornada_sdram_arb.v" type="file.verilog" enable="1"/>
+    <File path="rtl/memory/jornada_sd_spi.v" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/cache_pkg.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/int_pipe_pkg.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/cpu_bus_if.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/peri/peri_bus_if.sv" type="file.verilog" enable="1"/>
-    <File path="rtl/cpu/hs3/peri/sh7709s_adc.sv" type="file.verilog" enable="1"/>
-    <File path="rtl/cpu/hs3/peri/sh7709s_spi_sd.sv" type="file.verilog" enable="1"/>
-    <File path="rtl/vendor/gowin_sp/gowin_sp_256x8.v" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/int_pipe_mem.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/cache_mem.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/cpu_core/agu.sv" type="file.verilog" enable="1"/>
@@ -31,19 +29,20 @@
     <File path="rtl/cpu/hs3/peri/tmu.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/peri/rtc.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/peri/ioport.sv" type="file.verilog" enable="1"/>
-    <File path="rtl/cpu/hs3/peri/dmac_channel.sv" type="file.verilog" enable="1"/>
-    <File path="rtl/cpu/hs3/peri/dmac.sv" type="file.verilog" enable="1"/>
-    <File path="rtl/cpu/hs3/peri/ibus_arb.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/peri/ibus_splitter.sv" type="file.verilog" enable="1"/>
     <File path="rtl/cpu/hs3/peri/ibus_bridge.sv" type="file.verilog" enable="1"/>
-    <File path="rtl/cpu/hs3/peri/bsc.sv" type="file.verilog" enable="1"/>
-    <File path="rtl/cpu/hs3/HS3.sv" type="file.verilog" enable="1"/>
-    <File path="rtl/vendor/gowin_rpll/gowin_rpll.v" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/peri/bsc_lite.sv" type="file.verilog" enable="1"/>
+    <File path="rtl/cpu/hs3/HS3_lite.sv" type="file.verilog" enable="1"/>
     <File path="rtl/video/jornada_vga_timing.v" type="file.verilog" enable="1"/>
-    <File path="rtl/video/jornada_test_pattern.v" type="file.verilog" enable="1"/>
+    <File path="rtl/video/jornada_hd64461.v" type="file.verilog" enable="1"/>
+    <File path="rtl/input/jornada_companion_mouse.v" type="file.verilog" enable="1"/>
+    <File path="rtl/input/jornada_companion_kbd.v" type="file.verilog" enable="1"/>
     <File path="rtl/input/jornada_ps2_keyboard.v" type="file.verilog" enable="1"/>
-    <File path="rtl/input/jornada_companion_keyboard.v" type="file.verilog" enable="1"/>
+    <File path="rtl/input/jornada_mouse_touch.v" type="file.verilog" enable="1"/>
+    <File path="rtl/input/jornada_sh7709_adc.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/companion/mcu_spi.v" type="file.verilog" enable="1"/>
+    <File path="rtl/vendor/companion/sysctrl_pc.v" type="file.verilog" enable="1"/>
+    <File path="rtl/vendor/gowin_rpll/gowin_rpll.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/gowin_rpll/gowin_rpll2.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/gowin_clkdiv/gowin_clkdiv.v" type="file.verilog" enable="1"/>
     <File path="rtl/vendor/hdmi/svo_tmds.v" type="file.verilog" enable="1"/>

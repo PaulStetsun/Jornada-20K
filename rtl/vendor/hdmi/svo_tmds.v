@@ -54,87 +54,107 @@ module svo_tmds (
 		end
 	endfunction
 
-	reg [9:0] dout_buf2, q_out, q_out_next;
-	reg [3:0] N0_q_m, N1_q_m;
+	reg [9:0] q_out, q_out_next;
+	reg [3:0] N0_q_m_comb, N1_q_m_comb;
+	reg [8:0] q_m_comb;
+
+	// Stage 1 registers (splits 20-level combinational path into 2 fast 74.25 MHz stages)
+	reg        de_s1;
+	reg [1:0]  ctrl_s1;
+	reg [8:0]  q_m_s1;
+	reg [3:0]  N0_q_m_s1, N1_q_m_s1;
+
 	reg signed [7:0] cnt, cnt_next, cnt_tmp;
-	reg [8:0] q_m;
+
+	always @* begin
+		if ((N1(D) > 4) | ((N1(D) == 4) & (D[0] == 0))) begin
+			q_m_comb[0] =              D[0];
+			q_m_comb[1] = q_m_comb[0] ^~ D[1];
+			q_m_comb[2] = q_m_comb[1] ^~ D[2];
+			q_m_comb[3] = q_m_comb[2] ^~ D[3];
+			q_m_comb[4] = q_m_comb[3] ^~ D[4];
+			q_m_comb[5] = q_m_comb[4] ^~ D[5];
+			q_m_comb[6] = q_m_comb[5] ^~ D[6];
+			q_m_comb[7] = q_m_comb[6] ^~ D[7];
+			q_m_comb[8] = 1'b0;
+		end else begin
+			q_m_comb[0] =             D[0];
+			q_m_comb[1] = q_m_comb[0] ^ D[1];
+			q_m_comb[2] = q_m_comb[1] ^ D[2];
+			q_m_comb[3] = q_m_comb[2] ^ D[3];
+			q_m_comb[4] = q_m_comb[3] ^ D[4];
+			q_m_comb[5] = q_m_comb[4] ^ D[5];
+			q_m_comb[6] = q_m_comb[5] ^ D[6];
+			q_m_comb[7] = q_m_comb[6] ^ D[7];
+			q_m_comb[8] = 1'b1;
+		end
+		N0_q_m_comb = N0(q_m_comb[7:0]);
+		N1_q_m_comb = N1(q_m_comb[7:0]);
+	end
 
 	always @(posedge clk) begin
 		if (!resetn) begin
-			cnt   <= 0; // Data stream disparity count used for DC balance
-			q_out <= 0;
-		end else if (!de) begin
-			cnt   <= 0; // Reset disaprity when not actively displaying
-			case (ctrl) // See spec section "Control Period Coding"
-				2'b00: q_out <= 10'b1101010100;
-				2'b01: q_out <= 10'b0010101011;
-				2'b10: q_out <= 10'b0101010100;
-				2'b11: q_out <= 10'b1010101011;
-			endcase
+			de_s1     <= 1'b0;
+			ctrl_s1   <= 2'b00;
+			q_m_s1    <= 9'd0;
+			N0_q_m_s1 <= 4'd0;
+			N1_q_m_s1 <= 4'd0;
+			cnt       <= 0;
+			q_out     <= 0;
+			dout      <= 0;
 		end else begin
-			// See spec flow diagram in section "Video Data Coding"
-			if ((N1(D) > 4) | ((N1(D) == 4) & (D[0] == 0))) begin
-				q_m[0] =           D[0];
-				q_m[1] = q_m[0] ^~ D[1];
-				q_m[2] = q_m[1] ^~ D[2];
-				q_m[3] = q_m[2] ^~ D[3];
-				q_m[4] = q_m[3] ^~ D[4];
-				q_m[5] = q_m[4] ^~ D[5];
-				q_m[6] = q_m[5] ^~ D[6];
-				q_m[7] = q_m[6] ^~ D[7];
-				q_m[8] = 1'b0;
-			end
-			else begin
-				q_m[0] =          D[0];
-				q_m[1] = q_m[0] ^ D[1];
-				q_m[2] = q_m[1] ^ D[2];
-				q_m[3] = q_m[2] ^ D[3];
-				q_m[4] = q_m[3] ^ D[4];
-				q_m[5] = q_m[4] ^ D[5];
-				q_m[6] = q_m[5] ^ D[6];
-				q_m[7] = q_m[6] ^ D[7];
-				q_m[8] = 1'b1;
-			end
+			// Stage 1 capture
+			de_s1     <= de;
+			ctrl_s1   <= ctrl;
+			q_m_s1    <= q_m_comb;
+			N0_q_m_s1 <= N0_q_m_comb;
+			N1_q_m_s1 <= N1_q_m_comb;
 
-			N0_q_m = N0(q_m[7:0]);
-			N1_q_m = N1(q_m[7:0]);
-
-			if ((cnt == 0) | (N1_q_m == N0_q_m)) begin
-				q_out_next[9]    = ~q_m[8];
-				q_out_next[8]    =  q_m[8];
-				q_out_next[7:0]  = (q_m[8] ? q_m[7:0] : ~q_m[7:0]);
-				if (q_m[8] == 0) begin
-					cnt_next = cnt + (N0_q_m - N1_q_m);
-				end else begin
-					cnt_next = cnt + (N1_q_m - N0_q_m);
-				end
-			end else if (((cnt > 0) & (N1_q_m > N0_q_m)) | (((cnt < 0) & (N0_q_m > N1_q_m)))) begin
-				q_out_next[9]    =  1'b1;
-				q_out_next[8]    =  q_m[8];
-				q_out_next[7:0]  = ~q_m[7:0];
-				cnt_tmp          = cnt + (N0_q_m - N1_q_m);
-				if (q_m[8]) begin
-					cnt_next = cnt_tmp + 2'h2;
-				end else begin
-					cnt_next = cnt_tmp;
-				end
+			// Stage 2: DC balance & disparity
+			if (!de_s1) begin
+				cnt <= 0;
+				case (ctrl_s1)
+					2'b00: q_out <= 10'b1101010100;
+					2'b01: q_out <= 10'b0010101011;
+					2'b10: q_out <= 10'b0101010100;
+					2'b11: q_out <= 10'b1010101011;
+				endcase
 			end else begin
-				q_out_next[9]    =  1'b0;
-				q_out_next[8]    =  q_m[8];
-				q_out_next[7:0]  =  q_m[7:0];
-				cnt_tmp          = cnt + (N1_q_m - N0_q_m);
-				if (q_m[8]) begin
-					cnt_next = cnt_tmp;
+				if ((cnt == 0) | (N1_q_m_s1 == N0_q_m_s1)) begin
+					q_out_next[9]   = ~q_m_s1[8];
+					q_out_next[8]   =  q_m_s1[8];
+					q_out_next[7:0] = (q_m_s1[8] ? q_m_s1[7:0] : ~q_m_s1[7:0]);
+					if (q_m_s1[8] == 0) begin
+						cnt_next = cnt + (N0_q_m_s1 - N1_q_m_s1);
+					end else begin
+						cnt_next = cnt + (N1_q_m_s1 - N0_q_m_s1);
+					end
+				end else if (((cnt > 0) & (N1_q_m_s1 > N0_q_m_s1)) | (((cnt < 0) & (N0_q_m_s1 > N1_q_m_s1)))) begin
+					q_out_next[9]   =  1'b1;
+					q_out_next[8]   =  q_m_s1[8];
+					q_out_next[7:0] = ~q_m_s1[7:0];
+					cnt_tmp         = cnt + (N0_q_m_s1 - N1_q_m_s1);
+					if (q_m_s1[8]) begin
+						cnt_next = cnt_tmp + 2'h2;
+					end else begin
+						cnt_next = cnt_tmp;
+					end
 				end else begin
-					cnt_next = cnt_tmp - 2'h2;
+					q_out_next[9]   =  1'b0;
+					q_out_next[8]   =  q_m_s1[8];
+					q_out_next[7:0] =  q_m_s1[7:0];
+					cnt_tmp         = cnt + (N1_q_m_s1 - N0_q_m_s1);
+					if (q_m_s1[8]) begin
+						cnt_next = cnt_tmp;
+					end else begin
+						cnt_next = cnt_tmp - 2'h2;
+					end
 				end
+				cnt   <= cnt_next;
+				q_out <= q_out_next;
 			end
-			cnt   <= cnt_next;
-			q_out <= q_out_next;
-		end
 
-		// add two additional ff stages, give synthesis retime some slack to work with
-		dout_buf2 <= q_out;
-		dout <= dout_buf2;
+			dout <= q_out;
+		end
 	end
 endmodule

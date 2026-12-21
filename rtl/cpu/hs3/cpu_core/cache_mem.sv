@@ -74,35 +74,24 @@ always_ff @(posedge i_CLK) if(i_EN) begin
     rd_q  <= ram[i_RADDR];                      //read port - registered address/old data
 end
 `else
-//Direct altsyncram: the ONLY way to pin mixed-port RDW = OLD_DATA (inference
-//classes this template dual-clock, warning 276027, and fits DONT_CARE).
-//Masked (un-strobed) lanes read old data on a collision - the consumed case.
-altsyncram #(
-    .operation_mode                     ("DUAL_PORT"),
-    .width_a                            (32),
-    .widthad_a                          (10),
-    .numwords_a                         (1024),
-    .width_byteena_a                    (4),
-    .byte_size                          (8),
-    .width_b                            (32),
-    .widthad_b                          (10),
-    .numwords_b                         (1024),
-    .address_reg_b                      ("CLOCK0"),
-    .outdata_reg_b                      ("UNREGISTERED"),
-    .read_during_write_mode_mixed_ports ("OLD_DATA"),
-    .ram_block_type                     ("M10K"),
-    .intended_device_family             ("Cyclone V"),
-    .lpm_type                           ("altsyncram")
-) u_ram (
-    .clock0     (i_CLK),
-    .clocken0   (i_EN),                 //gates BOTH the write and the read-address capture
-    .wren_a     (i_WE),
-    .address_a  (i_WADDR),
-    .data_a     (i_DI),
-    .byteena_a  (i_BWE),
-    .address_b  (i_RADDR),
-    .q_b        (rd_q)
-);
+// Four independent 1024x8 byte-lane block RAMs: un-strobed lanes have WE=0,
+// so there is never a read-during-write collision on un-strobed lanes, while
+// strobed lanes are covered by the soft bypass below.
+(* syn_ramstyle = "block_ram" *) logic [7:0] ram_b0 [0:1023];
+(* syn_ramstyle = "block_ram" *) logic [7:0] ram_b1 [0:1023];
+(* syn_ramstyle = "block_ram" *) logic [7:0] ram_b2 [0:1023];
+(* syn_ramstyle = "block_ram" *) logic [7:0] ram_b3 [0:1023];
+
+always_ff @(posedge i_CLK) if(i_EN) begin
+    if(i_WE && i_BWE[0]) ram_b0[i_WADDR] <= i_DI[ 7: 0];
+    if(i_WE && i_BWE[1]) ram_b1[i_WADDR] <= i_DI[15: 8];
+    if(i_WE && i_BWE[2]) ram_b2[i_WADDR] <= i_DI[23:16];
+    if(i_WE && i_BWE[3]) ram_b3[i_WADDR] <= i_DI[31:24];
+    rd_q[ 7: 0] <= ram_b0[i_RADDR];
+    rd_q[15: 8] <= ram_b1[i_RADDR];
+    rd_q[23:16] <= ram_b2[i_RADDR];
+    rd_q[31:24] <= ram_b3[i_RADDR];
+end
 `endif
 
 always_ff @(posedge i_CLK) if(i_EN) begin

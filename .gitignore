@@ -1,0 +1,23 @@
+# Gowin temporary & intermediate build files (keep final bitstream impl/pnr/Jornada_20K.fs)
+impl/temp/
+impl/gwsynthesis/
+impl/pnr/*.html
+impl/pnr/*.bin
+impl/pnr/*.binx
+impl/pnr/*.db
+impl/pnr/*.pin
+impl/pnr/*.posp
+impl/pnr/*.power
+impl/pnr/*.rpt.txt
+impl/pnr/*.tr
+impl/pnr/*.log
+impl/pnr/*.timing_paths
+impl/pnr/cmd.do
+impl/pnr/device.cfg
+impl/pnr/*_golden_*.fs
+sd_files/
+*.gprj.user
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

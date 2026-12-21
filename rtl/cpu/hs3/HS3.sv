@@ -162,12 +162,6 @@ module HS3 #(
     output  wire    [7:0]   o_PTK_PU,
     input   wire    [7:0]   i_PTL_I,
     input   wire    [7:0]   i_SCPT_I,
-    input   wire    [9:0]   i_ADC_CHANNEL1,   // Jornada touch Y channel
-    input   wire    [9:0]   i_ADC_CHANNEL2,   // Jornada touch X channel
-    output  wire            o_SD_CS_N,
-    output  wire            o_SD_SCK,
-    output  wire            o_SD_MOSI,
-    input   wire            i_SD_MISO,
     output  wire    [7:0]   o_SCPT_O,
     output  wire    [7:0]   o_SCPT_OE,
     output  wire    [7:0]   o_SCPT_PU
@@ -214,10 +208,8 @@ IBus_2          IBUS2_INTC_HI();    //I bus 2: bridge -> intc           (0xFFFFF
 IBus_2          IBUS2_INTC_LO();    //I bus 2: bridge -> intc           (0xA4000000-1F)
 IBus_2          PBUS1_TMU();        //Peripheral bus 1: BSC -> tmu      (0xFFFFFE90-B8)
 IBus_2          PBUS1_RTC();        //Peripheral bus 1: BSC -> rtc      (0xFFFFFEC0-DE)
-IBus_2          PBUS2_ADC();        //Peripheral bus 2: BSC -> ADC      (0x04000080-09F)
 IBus_2          PBUS2_PORT();       //Peripheral bus 2: BSC -> ioport   (0x04000100-137)
 IBus_2          PBUS2_DMAC();       //Peripheral bus 2: BSC -> dmac     (0x04000020-77)
-IBus_2          PBUS2_SDC();        //Project extension: onboard microSD SPI host (0x04000200-21F)
 
 wire            dmac_hold;          //DMAC transfer-unit / burst bus hold
 //transaction-port EREQ launch package: cache tracker -> arb mux -> BSC cone
@@ -301,10 +293,8 @@ bsc #(
     .I_BUS                  (IBUS1_BSC                  ),
     .REG_TMU                (PBUS1_TMU                  ),
     .REG_RTC                (PBUS1_RTC                  ),
-    .REG_ADC                (PBUS2_ADC                  ),
     .REG_PORT               (PBUS2_PORT                 ),
     .REG_DMAC               (PBUS2_DMAC                 ),
-    .REG_SDC                (PBUS2_SDC                  ),
 
     .o_MEM_REQ              (o_MEM_REQ                  ),
     .o_MEM_WR               (o_MEM_WR                   ),
@@ -472,7 +462,6 @@ assign  o_CKIO_NCEN = bus_ncen;
 ////
 
 wire    [3:0]   tmu_req;
-wire            adc_req;
 wire            tclk_o, tclk_oe;
 wire            ph7_fn;
 wire            rtcclk, rtc_tick;   //RTC divider output: pad level + bus-domain tick
@@ -586,39 +575,6 @@ assign  o_PTD_OE = {pd_fn[7] | ptd_oe_port[7],
                     pd_fn[1] | ptd_oe_port[1],
                     pd_fn[0] | ptd_oe_port[0]};
 
-sh7709s_spi_sd u_native_sd_spi (
-    .i_CLK                  (i_CLK                      ),
-    .i_RESET                (!rst_por_n                 ),
-    .i_CEN                  (cen                        ),
-    .i_REG_STB              (PBUS2_SDC.stb              ),
-    .i_REG_WE               (PBUS2_SDC.we               ),
-    .i_REG_SIZE             (PBUS2_SDC.size             ),
-    .i_REG_ADDR             (PBUS2_SDC.addr             ),
-    .i_REG_WDATA            (PBUS2_SDC.wdata            ),
-    .o_REG_RDATA            (PBUS2_SDC.rdata            ),
-    .o_SD_CS_N              (o_SD_CS_N                  ),
-    .o_SD_SCK               (o_SD_SCK                   ),
-    .o_SD_MOSI              (o_SD_MOSI                  ),
-    .i_SD_MISO              (i_SD_MISO                  )
-);
-
-sh7709s_adc u_adc (
-    .i_CLK                  (i_CLK                      ),
-    .i_POR_n                (rst_por_n                  ),
-    .i_CEN                  (cen                        ),
-    .i_REG_STB              (PBUS2_ADC.stb              ),
-    .i_REG_WE               (PBUS2_ADC.we               ),
-    .i_REG_SIZE             (PBUS2_ADC.size             ),
-    .i_REG_ADDR             (PBUS2_ADC.addr             ),
-    .i_REG_WDATA            (PBUS2_ADC.wdata            ),
-    .o_REG_RDATA            (PBUS2_ADC.rdata            ),
-    .i_ADC_CHANNEL1         (i_ADC_CHANNEL1              ),
-    .i_ADC_CHANNEL2         (i_ADC_CHANNEL2              ),
-    .i_SCPT_O               (o_SCPT_O                    ),
-    .i_SCPT_OE              (o_SCPT_OE                   ),
-    .o_ADC_REQ              (adc_req                    )
-);
-
 ioport u_ioport (
     .i_POR_n                (rst_por_n                  ),  //regs hold through manual reset (p.570)
     .i_CLK                  (i_CLK                      ),
@@ -705,7 +661,7 @@ intc u_intc (
     .i_IRDA_REQ             (4'd0                       ),
     .i_DMAC_REQ             (dmac_dei                   ),
     .i_REF_REQ              ({rovi_req, rcmi_req}       ),
-    .i_ADC_REQ              (adc_req                    ),
+    .i_ADC_REQ              (1'b0                       ),
     .i_UDI_REQ              (1'b0                       ),
 
     .o_NMI_VALID            (nmi_valid                  ),
@@ -720,4 +676,4 @@ intc u_intc (
 
 endmodule
 
-`default_nettype none
+`default_nettype wire

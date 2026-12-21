@@ -366,7 +366,7 @@ end
 //!flush_req: a flush-wait resolve reads the dying bank - its commit is dead
 //anyway (the swap invalidates the line), and suppressing it frees the VU/LRU
 //write ports so the scrub can run at full speed while accepts are blocked.
-wire    store_wb_qual = resq_q && !flush_req && bram_is_data && bram_write &&
+wire    store_wb_qual = resq_q && acc_d_q && !flush_req && bram_is_data && bram_write &&
                         !bram_pref && bram_cacheable_d && bram_wb_mode;
 
 always_comb begin

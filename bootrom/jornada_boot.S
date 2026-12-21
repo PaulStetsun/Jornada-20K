@@ -10,7 +10,7 @@
  * PASS loop: 0x000007F0. FAIL loop: 0x000007F8.
  */
 
-        .section .text.boot
+        .section .text
         .balign 4
         .global _start
 _start:
@@ -209,49 +209,12 @@ _start:
         .long 0x0000563C       /* MCR: AMX=0111, refresh, timings */
         .long 0x0000A53E       /* RTCOR: 63 CKIO/4 ticks */
 
-        /*
-         * Fixed SDRAM-success marker. The board latches the fetch at 0x7F0
-         * so LED0 confirms physical memory tests completed. The branch enters
-         * the second-stage CE loader appended at 0x800.
-         */
+        /* Fixed status loops; the board latches their fetch addresses. */
         .org 0x7F0
 .Lboot_pass:
-        bra     .Lce_loader_entry
+        bra     .Lboot_pass
         nop
-
-        /* Fixed failure marker remains at 0x7F8 for the status LED. */
         .org 0x7F8
 .Lboot_fail:
         bra     .Lboot_fail
         nop
-
-        /*
-         * Second stage: run from the Area-0 ROM, use the top 64 KiB of SDRAM
-         * as stack/workspace, load the CE image below 0xAC7F0000, then jump
-         * to the MSBIN execution address. The returned result struct begins
-         * at 0xAC7F0000; the CE image may not overwrite that reserved area.
-         */
-        .org 0x800
-.Lce_loader_entry:
-        mov.l   .Lloader_stack, r15
-        mov.l   .Lloader_timeout, r4
-        mov.l   .Lloader_result, r5
-        mov.l   .Lloader_function, r0
-        jsr     @r0
-        nop
-        tst     r0, r0
-        bt      .Lce_loader_ok
-        bra     .Lboot_fail
-        nop
-
-.Lce_loader_ok:
-        mov.l   .Lloader_result, r1
-        mov.l   @r1, r0
-        jmp     @r0
-        nop
-
-        .balign 4
-.Lloader_stack:     .long 0xAC800000
-.Lloader_timeout:   .long 10000000
-.Lloader_result:    .long 0xAC7F0000
-.Lloader_function:  .long sh7709_load_ce_msbin_from_manifest
